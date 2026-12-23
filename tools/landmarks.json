@@ -1,0 +1,372 @@
+{
+ "chennai": {
+  "ripon": {
+   "at": [
+    80.27158,
+    13.08189
+   ],
+   "name": "Ripon",
+   "title": "Ripon Building",
+   "sub": "ரிப்பன் மாளிகை"
+  },
+  "victoria": {
+   "at": [
+    80.27264,
+    13.082
+   ],
+   "name": "Victoria Public",
+   "title": "Victoria Public Hall",
+   "sub": "விக்டோரியா பொது மண்டபம்"
+  },
+  "central": {
+   "at": [
+    80.27555,
+    13.08262
+   ],
+   "fit": 0,
+   "w": 118,
+   "d": 26,
+   "a": 0.13,
+   "clear": 52,
+   "title": "Chennai Central",
+   "sub": "சென்னை சென்ட்ரல்"
+  },
+  "fort": {
+   "at": [
+    80.287,
+    13.0796
+   ],
+   "fit": 0,
+   "w": 40,
+   "d": 40,
+   "clear": 16,
+   "title": "Fort St. George",
+   "sub": "புனித ஜார்ஜ் கோட்டை"
+  },
+  "warmem": {
+   "at": [
+    80.28566,
+    13.0735
+   ],
+   "fit": 0,
+   "w": 30,
+   "d": 30,
+   "clear": 26,
+   "title": "Victory War Memorial",
+   "sub": "போர் நினைவுச்சின்னம்"
+  },
+  "napier": {
+   "at": [
+    80.28446,
+    13.06877
+   ],
+   "fit": 0,
+   "w": 138,
+   "d": 22,
+   "title": "Napier Bridge",
+   "sub": "நேப்பியர் பாலம்"
+  },
+  "anna": {
+   "at": [
+    80.28491,
+    13.06567
+   ],
+   "fit": 0,
+   "w": 40,
+   "d": 40,
+   "clear": 22,
+   "title": "Anna Memorial",
+   "sub": "அண்ணா நினைவிடம்"
+  },
+  "mgr": {
+   "at": [
+    80.28507,
+    13.06446
+   ],
+   "fit": 0,
+   "w": 40,
+   "d": 40,
+   "clear": 22,
+   "title": "MGR Memorial",
+   "sub": "எம்.ஜி.ஆர் நினைவிடம்"
+  },
+  "senate": {
+   "at": [
+    80.28292,
+    13.06509
+   ],
+   "name": "Senate",
+   "title": "Senate House",
+   "sub": "செனட் இல்லம்"
+  },
+  "stadium": {
+   "at": [
+    80.27921,
+    13.06287
+   ],
+   "name": "Chidambaram",
+   "round": 1,
+   "clear": 105,
+   "title": "Chepauk Stadium",
+   "sub": "சேப்பாக்கம் மைதானம்"
+  },
+  "vivek": {
+   "at": [
+    80.28033,
+    13.04946
+   ],
+   "name": "Vivekananda Her",
+   "title": "Vivekananda House",
+   "sub": "விவேகானந்தர் இல்லம்"
+  },
+  "light": {
+   "at": [
+    80.27942,
+    13.0397
+   ],
+   "name": "Lighthouse",
+   "title": "Marina Lighthouse",
+   "sub": "கலங்கரை விளக்கம்"
+  },
+  "santhome": {
+   "at": [
+    80.2778,
+    13.03361
+   ],
+   "name": "St. Thomas Cath",
+   "title": "San Thome Basilica",
+   "sub": "சாந்தோம் பேராலயம்"
+  },
+  "kapali": {
+   "at": [
+    80.26989,
+    13.03368
+   ],
+   "fit": 0,
+   "w": 68,
+   "d": 80,
+   "a": -0.05,
+   "clear": 50,
+   "title": "Kapaleeshwarar Temple",
+   "sub": "கபாலீஸ்வரர் கோயில்",
+   "xz": [
+    2157,
+    1812.6
+   ]
+  },
+  "parthasarathy": {
+   "at": [
+    80.27636,
+    13.05392
+   ],
+   "name": "Parthasarathy",
+   "title": "Parthasarathy Temple",
+   "sub": "பார்த்தசாரதி கோயில்",
+   "type": "temple"
+  },
+  "lic": {
+   "at": [
+    80.26455,
+    13.06412
+   ],
+   "search": 30,
+   "title": "LIC Building",
+   "sub": "எல்.ஐ.சி கட்டிடம்"
+  },
+  "karani": {
+   "at": [
+    80.22321,
+    13.0248
+   ],
+   "search": 3,
+   "clear": 24,
+   "title": "Karaneeswarar Temple, Saidapet",
+   "sub": "காரணீஸ்வரர் கோயில், சைதாப்பேட்டை",
+   "type": "temple"
+  },
+  "saimarket": {
+   "at": [
+    80.22481,
+    13.02311
+   ],
+   "fit": 0,
+   "w": 46,
+   "d": 16,
+   "clear": 20,
+   "title": "Saidapet Market",
+   "sub": "சைதாப்பேட்டை சந்தை",
+   "xz": [
+    -2740.7,
+    2975.9
+   ],
+   "a": 1.4
+  },
+  "sairail": {
+   "at": [
+    80.22369,
+    13.02365
+   ],
+   "fit": 0,
+   "w": 46,
+   "d": 10,
+   "a": -1.05,
+   "clear": 14,
+   "title": "Saidapet Railway Station",
+   "sub": "சைதாப்பேட்டை ரயில் நிலையம்"
+  },
+  "saimetro": {
+   "at": [
+    80.22785,
+    13.02404
+   ],
+   "fit": 0,
+   "w": 20,
+   "d": 9,
+   "clear": 15,
+   "title": "Saidapet Metro",
+   "sub": "சைதாப்பேட்டை மெட்ரோ",
+   "xz": [
+    -2402,
+    2873.1
+   ],
+   "a": 1.2
+  },
+  "panagal": {
+   "at": [
+    80.22409,
+    13.01988
+   ],
+   "name": "Panagal",
+   "leave": 1,
+   "title": "Panagal Maaligai",
+   "sub": "பனகல் மாளிகை"
+  },
+  "marmalong": {
+   "at": [
+    80.22495,
+    13.01778
+   ],
+   "fit": 0,
+   "w": 220,
+   "d": 24,
+   "title": "Maraimalai Adigal Bridge",
+   "sub": "மறைமலை அடிகள் பாலம்"
+  },
+  "littlemount": {
+   "at": [
+    80.22738,
+    13.01656
+   ],
+   "search": 14,
+   "clear": 20,
+   "title": "Little Mount Shrine",
+   "sub": "சின்னமலை தேவாலயம்"
+  }
+ },
+ "berlin": {
+  "lep": {
+   "at": [
+    13.3183,
+    52.4617
+   ],
+   "fit": 0,
+   "title": "Lepsiusstraße",
+   "sub": "Altbauten & Linden"
+  },
+  "rathaus": {
+   "at": [
+    13.32064,
+    52.45722
+   ],
+   "name": "Rathaus Steglitz",
+   "clear": 20,
+   "title": "Rathaus Steglitz",
+   "sub": "Backsteingotik von 1898"
+  },
+  "kreisel": {
+   "at": [
+    13.32034,
+    52.45585
+   ],
+   "fit": 0,
+   "title": "Steglitzer Kreisel",
+   "sub": "118 m Hochhaus"
+  },
+  "bierpinsel": {
+   "at": [
+    13.3247,
+    52.46147
+   ],
+   "name": "Bierpinsel",
+   "title": "Bierpinsel",
+   "sub": "Turm über der Schloßstraße"
+  },
+  "titania": {
+   "at": [
+    13.32675,
+    52.46415
+   ],
+   "name": "Titania",
+   "title": "Titania-Palast",
+   "sub": "Kino von 1928"
+  },
+  "schloss": {
+   "at": [
+    13.32005,
+    52.4578
+   ],
+   "fit": 0,
+   "title": "Das Schloss",
+   "sub": "Einkaufszentrum"
+  },
+  "forum": {
+   "at": [
+    13.32637,
+    52.46475
+   ],
+   "fit": 0,
+   "title": "Forum Steglitz",
+   "sub": "Schloßstraße / Bornstraße"
+  },
+  "matth": {
+   "at": [
+    13.31755,
+    52.45635
+   ],
+   "name": "Matthäuskirche",
+   "title": "Matthäuskirche",
+   "sub": "Schloßstraße 44"
+  },
+  "rosen": {
+   "at": [
+    13.32445,
+    52.45905
+   ],
+   "name": "Rosenkranz",
+   "title": "Rosenkranz-Basilika",
+   "sub": "Kieler Straße"
+  },
+  "villa": {
+   "at": [
+    13.31938,
+    52.45688
+   ],
+   "name": "Schwartzsche",
+   "title": "Schwartzsche Villa",
+   "sub": "Grunewaldstraße"
+  },
+  "tropen": {
+   "at": [
+    13.30335,
+    52.45745
+   ],
+   "fit": 0,
+   "w": 60,
+   "d": 29,
+   "a": 0.35,
+   "clear": 36,
+   "title": "Großes Tropenhaus",
+   "sub": "Botanischer Garten"
+  }
+ }
+}

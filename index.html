@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Chennai Berlin Ride</title>
+<meta name="description" content="Cycle deliveries through a 3D Chennai, from Central and the Marina to Mylapore and Saidapet, and through Berlin Steglitz around Lepsiusstraße.">
+<meta name="theme-color" content="#17150f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f6c21c'/%3E%3Cg fill='none' stroke='%2317150f' stroke-width='2.4'%3E%3Ccircle cx='9' cy='20' r='5'/%3E%3Ccircle cx='23' cy='20' r='5'/%3E%3Cpath d='M9 20l5-9h6l3 9M14 11l4 9H9M20 11l-1-3h3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anek-tamil-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body class="title">
+<canvas id="view" aria-label="3D view of the city"></canvas>
+
+<main id="menu">
+  <h1>Chennai <span>Berlin</span> Ride</h1>
+  <p class="lead">One bicycle, two cities, real streets. Deliver on time, keep off the bumpers.</p>
+  <div id="cities" role="tablist" aria-label="City">
+    <button role="tab" data-city="chennai"><b lang="ta">சென்னை</b><span>Central, Marina, Mylapore, Saidapet</span></button>
+    <button role="tab" data-city="berlin"><b lang="de">Steglitz</b><span>Lepsiusstraße, Schloßstraße, Berlin</span></button>
+  </div>
+  <div id="jobs"></div>
+  <div class="row">
+    <div id="level" role="radiogroup" aria-label="Difficulty"></div>
+    <button id="free" class="main">Free ride</button>
+  </div>
+</main>
+
+<div id="load" role="status"><div><b id="loadt">Building the city</b><i><u id="bar"></u></i></div></div>
+
+<section id="hud" aria-label="Ride display">
+  <div id="street" aria-live="off"><b></b><span></span></div>
+  <div id="corner"><canvas id="mini" aria-label="Map"></canvas><button id="bplaces">Places</button><button id="bmenu">Menu</button></div>
+  <div id="job"><div id="time"></div><div id="hearts"></div><div id="goal"></div></div>
+  <div id="speed"><b>0</b><span>km/h</span></div>
+  <div id="keys"><p><kbd>W</kbd><kbd>↑</kbd> pedal <kbd>A</kbd><kbd>D</kbd> steer <kbd>S</kbd> brake <kbd>Shift</kbd> sprint</p><p><kbd>Space</kbd> hop <kbd>B</kbd> bell <kbd>V</kbd> camera <kbd>N</kbd> time of day <kbd>R</kbd> back to road <kbd>M</kbd> places <kbd>H</kbd> hide</p></div>
+  <div id="toast" role="status"></div>
+  <div id="touch"><button data-t="bell" aria-label="Bell">Bell</button><button data-t="view" aria-label="Camera">View</button><button data-t="hop" aria-label="Hop">Hop</button></div>
+</section>
+<aside id="places" hidden aria-label="Places"><h2>Jump to a place</h2><div></div></aside>
+<section id="end" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><div id="st"></div><div class="row"><button id="again" class="main">Ride again</button><button id="tomenu">All jobs</button></div></div></section>
+<footer id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Google Open Buildings. <a href="credits.txt" target="_blank">Credits</a></footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

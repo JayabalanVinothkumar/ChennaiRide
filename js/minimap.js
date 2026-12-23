@@ -1,0 +1,14 @@
+// The round map in the corner and the full city map.
+export class MiniMap {
+  constructor(world) {
+    const ix = world.ix, T = ix.T; this.w = world; this.x0 = ix.i0 * T; this.z0 = ix.j0 * T; const W = (ix.i1 - ix.i0 + 1) * T, H = (ix.j1 - ix.j0 + 1) * T; this.W = W; this.H = H; this.k = Math.min(.9, 3000 / Math.max(W, H)); const c = this.c = document.createElement('canvas'); c.width = W * this.k; c.height = H * this.k; const g = c.getContext('2d'); g.fillStyle = '#ece4d2'; g.fillRect(0, 0, c.width, c.height); g.scale(this.k, this.k); g.translate(-this.x0, -this.z0);
+    const fill = (l, f) => { g.fillStyle = f; for (const p of l || []) { g.beginPath(); for (const r of p) { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; g[i ? 'lineTo' : 'moveTo'](x / 10, z / 10); } g.closePath(); } g.fill('evenodd'); } }; fill(ix.green, '#bfd19a'); fill(ix.beach, '#f3dea6'); fill(ix.water, '#8fc4d4'); g.lineJoin = g.lineCap = 'round';
+    for (const pass of [0, 1]) for (const e of world.E) { if (e.c === 10 && pass) continue; const big = e.c > 0 && e.c < 5; g.strokeStyle = pass ? big ? '#ffd75a' : '#ffffff' : '#c3b79c'; g.lineWidth = Math.max(e.w * (big ? 1.25 : 1), 2.4 / this.k * (big ? 1.3 : .5)) + (pass ? 0 : 1.6 / this.k * (big ? 1 : .6)); g.beginPath(); for (let i = 0; i < e.p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](e.p[i], e.p[i + 1]); g.stroke(); }
+    g.strokeStyle = '#5a5348'; g.lineWidth = 1.6 / this.k; g.setLineDash([9 / this.k, 5 / this.k]); for (const r of world.rails) { g.beginPath(); r.P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); }
+  }
+  draw(cv, P, route, goal, dots) {
+    const d = Math.min(2, devicePixelRatio || 1), S = cv.clientWidth * d; if (cv.width !== S) cv.width = cv.height = S; const g = cv.getContext('2d'), z = .42 * d * S / d / 150; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip(); g.fillStyle = '#ece4d2'; g.fillRect(0, 0, S, S); g.translate(S / 2, S * .6); g.rotate(P.a - Math.PI / 2); g.scale(z, z); g.translate(-P.x, -P.z); g.imageSmoothingQuality = 'high'; g.drawImage(this.c, this.x0, this.z0, this.W, this.H);
+    if (route) { g.strokeStyle = '#d4281c'; g.lineWidth = 5.5 * d / z; g.lineJoin = 'round'; g.beginPath(); route.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); } for (const q of dots || []) { g.fillStyle = '#2a8a3e'; g.beginPath(); g.arc(q[0], q[1], 4 * d / z, 0, 7); g.fill(); } if (goal) { g.fillStyle = '#d4281c'; g.strokeStyle = '#fff'; g.lineWidth = 2 * d / z; g.beginPath(); g.arc(goal[0], goal[1], 7 * d / z, 0, 7); g.fill(); g.stroke(); } g.restore();
+    g.save(); g.translate(S / 2, S * .6); g.fillStyle = '#17150f'; g.strokeStyle = '#fff'; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(0, -11 * d); g.lineTo(8 * d, 9 * d); g.lineTo(0, 4.5 * d); g.lineTo(-8 * d, 9 * d); g.closePath(); g.stroke(); g.fill(); g.restore();
+  }
+}
