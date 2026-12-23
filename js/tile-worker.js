@@ -155,7 +155,7 @@ function build({ city, i, j, data: t, lod }) {
       if (gh > 2.6 || nf === 0) {
         if (shop && base < 1) {
           wall(C, A, 0, y1, n, nb, 0, 1, WHITE, L.shopGlass);
-          if (lod > 0) for (let a = 0; a < nb; a += 2) { const e = Math.min(nb, a + 2); if (e - a < 1 || w * (e - a) < 2) continue; sign(C, r, n, a * w + .15, e * w - .15, y1 - .95, y1 - .28, 32 + (R() * 32 | 0)); if (lod > 1 && R() < .4) awning(C, r, n, a * w + .2, e * w - .2, y1 - 1.05, 1.3); }
+          if (lod > 0) for (let a = 0; a < nb; a += 2) { const e = Math.min(nb, a + 2); if (e - a < 1 || w * (e - a) < 2) continue; sign(C, r, n, a * w + .15, e * w - .15, y1 - .95, y1 - .28, 32 + (R() * 28 | 0)); if (lod > 1 && R() < .4) awning(C, r, n, a * w + .2, e * w - .2, y1 - 1.05, 1.3); }
         } else if (f === 2 && base < 1 && lod > 0 && nb > 1) {
           const d = nb >> 1;
           if (d) { const [p, s] = cols(C, A, 0, d * w, q); wall(p, s, base, y1, n, d, 0, 1, tint, old ? L.altGround : upper); }
