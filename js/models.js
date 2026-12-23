@@ -135,7 +135,7 @@ F.cyclistDE = () => { const m = new MB(); bikeParts(m, 0, 0, 0, 0, '#ffffff'); f
 export function makeModels() {
   return {
     MB, car: { cyclist: F.cyclistDE(), metro: train('metro'), emu: train('emu'), sbahn: train('sbahn') },
-    tree: Object.fromEntries(['rain', 'neem', 'palm', 'linden', 'plane', 'conifer'].map(k => [k, [tree(k, 0), tree(k, 1)]])),
+    tree: Object.fromEntries(['palm'].map(k => [k, [tree(k, 0), tree(k, 1)]])),
     prop: Object.fromEntries(Object.keys(F).filter(k => k !== 'cyclistDE').map(k => [k, F[k]()])),
   };
 }
