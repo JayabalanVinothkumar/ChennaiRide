@@ -29,7 +29,7 @@ export class Post {
           float hf=exp(-max(0.,W.y)*.012); float f=1.-exp(-D*dens*mix(.65,1.,hf)); f*=f*.35+.65; c=mix(c,fc,clamp(f,0.,1.));
         } else { c=mix(c,fc,smoothstep(.075,-.02,up)); }
         if(useB>.5) c+=texture2D(b,u).rgb*.07;
-        c=film(c*vec3(1.05,1.,.93)); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.12); c=pow(c,vec3(1./2.2));
+        c=film(c*vec3(1.02,1.,.97)); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.12); c=pow(c,vec3(1./2.2));
         vec2 k=u-.5; c*=1.-dot(k,k)*.42; c=mix(c,vec3(.75,.05,.03),hurt*smoothstep(.15,.6,length(k))*.7);
         c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))-.5)/255.; gl_FragColor=vec4(c,1.); }`,
       { t: v(null), d: v(null), a: v(null), b: v(null), px: v(new THREE.Vector2()), ip: v(new THREE.Matrix4()), iv: v(new THREE.Matrix4()), cp: v(new THREE.Vector3()), fog: v(new THREE.Color()), sunc: v(new THREE.Color()), sun: v(new THREE.Vector3()), useA: v(0), useB: v(0), ex: v(1), dens: v(.001), hurt: v(0), night: v(0) });

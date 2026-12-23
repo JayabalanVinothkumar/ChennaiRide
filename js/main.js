@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Sky } from '../lib/Sky.js';
+import { makeSky } from './sky.js';
 import { makeMaterials, U } from './materials.js';
 import { makeModels, propMaterial } from './models.js';
 import { World } from './world.js';
@@ -22,7 +22,7 @@ const TIERS = {
 const Q = { ...TIERS[qs.get('q') || (touch ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid')] };
 const r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: qs.has('test') }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setClearColor(0, 1);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 2600), post = new Post(r, Q), sound = new Sound(); let scale = 1;
-const sky = new Sky(); sky.geometry = new THREE.SphereGeometry(.5, 48, 32); sky.material.vertexShader = sky.material.vertexShader.replace('gl_Position.z = gl_Position.w;', 'gl_Position.z = gl_Position.w * .999999;'); sky.scale.setScalar(2400); sky.frustumCulled = false; scene.add(sky); const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 700; sun.shadow.normalBias = .05; sun.shadow.bias = -.0004; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a66, .3); scene.add(hemi); const SR = Q.shadow > 3000 ? 120 : 80; Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR }); sun.shadow.camera.updateProjectionMatrix();
+const sky = makeSky(); scene.add(sky); const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 700; sun.shadow.normalBias = .05; sun.shadow.bias = -.0004; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a66, .3); scene.add(hemi); const SR = Q.shadow > 3000 ? 120 : 80; Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR }); sun.shadow.camera.updateProjectionMatrix();
 const pm = new THREE.PMREMGenerator(r); let env = null, tod = 0;
 const floor = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2).translate(0, -4, 0), new THREE.MeshBasicMaterial({ color: 0x6b655a })); 
 
@@ -30,15 +30,16 @@ const lamps = Array.from({ length: Q.tex > 256 ? 6 : 3 }, () => { const l = new 
 let lampT = 0; function lampLight(P) {   // the street lamps nearest to the rider carry real light at night
   if (TOD[tod].night < 1 || lampT-- > 0) return; lampT = 12; const near = [], fx = P.x + Math.cos(P.a) * 14, fz = P.z - Math.sin(P.a) * 14; for (const t of game.world.tiles.values()) for (const k in t.it || {}) if (k.startsWith('lamp')) for (const o of t.it[k]) { const d = Math.hypot(o[0] - fx, o[1] - fz); if (d < 80) near.push([d, o]); } near.sort((a, b) => a[0] - b[0]); lamps.forEach((l, i) => { const n = near[i]; l.intensity = n ? 95 : 0; if (n) l.position.set(n[1][0], 6.2, n[1][1]); });
 }
-const TOD = [ // elevation, azimuth, sun colour, sun power, sky light, exposure, haze, sun haze, haze density, night, rayleigh, clouds
-  { n: ['Day', 'பகல்', 'Tag'], el: 47, az: 128, c: '#fff1d8', p: 3.3, e: .42, ex: .92, fog: '#b9cad6', sf: '#f1e3c4', d: .00105, night: 0, ray: 1.1, cl: .42 },
-  { n: ['Golden hour', 'மாலை', 'Abendsonne'], el: 11, az: 255, c: '#ffb066', p: 3.4, e: .55, ex: 1.05, fog: '#c9b7a6', sf: '#ffc078', d: .0014, night: .25, ray: 2.1, cl: .5 },
-  { n: ['Night', 'இரவு', 'Nacht'], el: 28, az: 210, c: '#8fa8e0', p: 1.5, e: .1, ex: 1.5, fog: '#0f1626', sf: '#1b2338', d: .0016, night: 1, ray: 1, cl: .3 },
+const TOD = [ // sky photo, its strength, colour strength and tint, sun elevation and azimuth, sun colour and power, sky light, exposure, haze, sun haze, haze density, night
+  { n: ['Day', 'பகல்', 'Tag'], sky: 'day', g: 1.05, sat: .85, tint: '#ffffff', el: 47, az: 128, c: '#ffeccf', p: 5.2, e: 1.15, ex: 1.18, fog: '#a9b6c2', sf: '#d8cdb8', d: .0008, night: 0 },
+  { n: ['Golden hour', 'மாலை', 'Abendsonne'], sky: 'evening', g: .9, sat: .9, tint: '#fff0e2', el: 14, az: 255, c: '#ffae62', p: 6, e: 1.25, ex: 1.5, fog: '#a8a098', sf: '#e0a868', d: .0012, night: .25 },
+  { n: ['Night', 'இரவு', 'Nacht'], sky: 'day', g: .035, sat: .7, tint: '#9db4e8', el: 28, az: 210, c: '#8fa8e0', p: 1.5, e: 1.2, ex: 1.5, fog: '#0f1626', sf: '#1b2338', d: .0016, night: 1 },
 ];
 function setTime(i) {
-  tod = (i + TOD.length) % TOD.length; const t = TOD[tod], u = sky.material.uniforms, night = t.night === 1, v = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.el), THREE.MathUtils.degToRad(180 - t.az)); u.sunPosition.value.copy(v); u.rayleigh.value = t.ray; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .8; u.cloudCoverage.value = t.cl; u.cloudDensity.value = .45;
-  U.sun.value.copy(v); U.night.value = t.night; sun.color.set(t.c); sun.intensity = t.p; sun.dir = v; hemi.intensity = night ? 1.15 : .18; hemi.color.set(night ? '#6b7fb8' : '#dfeaf5'); hemi.groundColor.set(night ? '#6a5238' : '#a8957a'); const F = post.fin.uniforms; F.ex.value = t.ex; F.fog.value.set(t.fog); F.sunc.value.set(t.sf); F.sun.value.copy(v); F.dens.value = t.d; F.night.value = t.night;
-  sky.visible = !night; if (!night) { const s2 = new THREE.Scene(), k = sky.parent; s2.add(sky, floor); sky.position.set(0, 0, 0); sky.updateMatrixWorld(); u.showSunDisc.value = 0; const old = env; env = pm.fromScene(s2, 0, 1, 5000); old?.dispose(); u.showSunDisc.value = 1; k.add(sky); scene.environment = env.texture; scene.background = null; } else scene.background = new THREE.Color('#0b1224'); scene.environmentIntensity = t.e; if (game.mats) game.mats.sign.emissiveIntensity = t.night * .9; for (const l of lamps) l.visible = night;
+  tod = (i + TOD.length) % TOD.length; const t = TOD[tod], u = sky.material.uniforms, night = t.night === 1, v = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.el), THREE.MathUtils.degToRad(180 - t.az)), at = tod; u.sun.value.copy(v); u.gain.value = t.g; u.tint.value.set(t.tint);
+  U.sun.value.copy(v); U.night.value = t.night; sun.color.set(t.c); sun.intensity = t.p; sun.dir = v; hemi.intensity = night ? 1.15 : .22; hemi.color.set(night ? '#6b7fb8' : '#e8ecee'); hemi.groundColor.set(night ? '#6a5238' : '#b39c7c'); const F = post.fin.uniforms; F.ex.value = t.ex; F.fog.value.set(t.fog); F.sunc.value.set(t.sf); F.sun.value.copy(v); F.dens.value = t.d; F.night.value = t.night;
+  const light = () => { if (tod !== at) return; const s2 = new THREE.Scene(), old = env; s2.add(sky, floor); sky.position.set(0, 0, 0); sky.updateMatrixWorld(); u.disc.value = 0; u.sat.value = t.sat * .55; floor.material.color.set(night ? 0x05060a : 0x6f675b); env = pm.fromScene(s2, 0, 1, 5000); old?.dispose(); u.disc.value = night ? 0 : 1; u.sat.value = t.sat; scene.add(sky); scene.environment = env.texture; };
+  if (sky.use(t.sky, light)) light(); scene.environmentIntensity = t.e; if (game.mats) game.mats.sign.emissiveIntensity = t.night * .9; for (const l of lamps) l.visible = night;
 }
 function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, Q.px) * scale; r.setPixelRatio(p); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.max(2, w * p | 0), Math.max(2, h * p | 0)); }
 addEventListener('resize', size);
@@ -112,7 +113,7 @@ cv.addEventListener('pointermove', e => { if (!stick || e.pointerId !== stick.id
 let hudT = 0, off = 0; function hud(now) { const P = game.rider, W = game.world, J = game.job; if (!now && (hudT = (hudT + 1) % 6)) return; $('#speed b').textContent = Math.round(Math.abs(P.v) * 3.6); const n = W.nearest(P.x, P.z, 30, e => e.c < 9 && W.name(e)[0]), nm = W.name(n?.e), txt = nm[0]; if ($('#street b').textContent !== txt) { $('#street b').textContent = txt; $('#street span').textContent = nm[1]; } if (J) { $('#time').textContent = clock(J.t); $('#time').classList.toggle('low', J.t < 15); $('#hearts').textContent = '♥'.repeat(J.hearts) + '♡'.repeat(J.max - J.hearts); const d = Math.max(0, (route?.L || 0) - (route?.pos || 0)); $('#goal').textContent = `${W.ix.lm[J.j[6][J.stop]].title}, ${d > 950 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'}`; } game.map.draw($('#mini'), P, route, route?.at(-1), null); }
 const pM = new THREE.Matrix4(), pQ = new THREE.Quaternion(), pY = new THREE.Vector3(0, 1, 0), pV = new THREE.Vector3(), pS = new THREE.Vector3(1, 1, 1);
 function tick(dt) {
-  const W = game.world, P = game.rider, T = game.traffic; U.time.value += dt; sky.material.uniforms.time.value = U.time.value; if (!W || !T) return false;
+  const W = game.world, P = game.rider, T = game.traffic; U.time.value += dt; if (!W || !T) return false;
   if (game.state === 'title' || game.state === 'load') { const s = VIEW[game.city]; orbit += dt * .035; const a = orbit + .9, ph = { x: s[0], z: s[1], y: 0, v: 0 }; if (game.state === 'title') { T.update(dt, ph); W.update(s[0], s[1]); cam.position.set(s[0] + Math.sin(a) * s[2], s[3], s[1] + Math.cos(a) * s[2]); cam.up.set(0, 1, 0); const wide = innerWidth > 700; cam.fov = wide ? 46 : 74; cam.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .19 : 0, wide ? 0 : innerHeight * .24, innerWidth, innerHeight); cam.lookAt(s[0], 9, s[1]); shadow(s[0], s[1]); } return true; }
   if (cam.view) cam.clearViewOffset();
   if (game.state === 'ride') {
