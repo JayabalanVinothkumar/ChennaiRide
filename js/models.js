@@ -120,18 +120,14 @@ function auto() {
   m.at().ext([[-1.32, 1.36], [-1.24, 1.68], [-.6, 1.8], [.5, 1.78], [.86, 1.66], [.88, 1.58], [-.3, 1.62], [-1.2, 1.4]], 1.36, k, { r: .8, bev: .05 });
   m.at(.88, 1.25, 0, 0, 0, .28).box(.03, .68, 1.08, '#26343a', { r: .06 }); for (const s of [1, -1]) { m.at(.88, 1.25, s * .56, 0, 0, .28).box(.05, .72, .05, k); m.at(-.2, 1.3, s * .63).box(.05, .72, .04, k); wheel(m, -.82, .24, s * .56, .24, .13, 14); m.at(1.24, .66, s * .4, 0, 0, Math.PI / 2).cyl(.08, .07, .06, 10, '#fff4da', { r: .1, glow: 1 }); m.at(-1.31, .7, s * .5).box(.04, .14, .12, '#c01810', { glow: .7, r: .2 }); }
   m.at(1.34, .72, 0, 0, 0, Math.PI / 2).cyl(.11, .1, .08, 12, '#fff4da', { r: .1, glow: 1 }); m.at(1.02, .24, 0, Math.PI / 2).cyl(.24, .24, .11, 14, '#141414', { r: .9 }); m.at(-.45, .72, 0).box(.5, .14, 1.1, '#5a1f1a'); m.at(-.72, 1.06, 0).box(.12, .55, 1.1, '#5a1f1a');
-  m.at(-1.33, .84, 0).box(.02, .16, .5, '#f4c93a'); m.at(-1.3, 1.14, 0).box(.03, .22, .8, '#1a1a1a'); seated(m, .32, .72, 0, '#b98a5a', '#c9a24a'); return m.done();
+  m.at(-1.33, .84, 0).box(.02, .16, .5, '#f4c93a'); m.at(-1.3, 1.14, 0).box(.03, .22, .8, '#1a1a1a'); return m.done();
 }
-function seated(m, x, y, z, skin, shirt, o = {}) {              // a sitting torso with arms forward
-  const S = { r: .85, paint: o.paint ? 1 : 0 }; m.at(x, y + .3, z, 0, 0, -.08).geo(new THREE.CapsuleGeometry(.17, .3, 4, 10), shirt, S); m.at(x + .02, y + .72, z).ball(.115, 12, skin); m.at(x - .015, y + .77, z).ball(.12, 10, o.helmet || '#15100c', { r: o.helmet ? .2 : .9 });
-  for (const s of [1, -1]) { m.at().rod([x, y + .48, z + s * .19], [x + .22, y + .24, z + s * .25], .05, shirt, S); m.at().rod([x + .22, y + .24, z + s * .25], [x + (o.reach || .48), y + (o.hand ?? .32), z + s * .22], .04, skin); if (!o.nolegs) { m.at().rod([x + .02, y + .06, z + s * .1], [x + .4, y + .02, z + s * .16], .08, o.trouser || '#2d3340'); m.at().rod([x + .4, y + .02, z + s * .16], [x + .42, y - .4, z + s * .16], .065, o.trouser || '#2d3340'); m.at(x + .48, y - .43, z + s * .16).box(.24, .07, .09, '#1b1612'); } }
-}
-function scooter(rider = true, bikeStyle = false) {
+function scooter(bikeStyle) {
   const m = new MB(); for (const x of [-.62, .62]) { m.at(x, bikeStyle ? .3 : .24, 0).torus(bikeStyle ? .26 : .19, .055, 18, '#131313', { r: .9 }); m.at(x, bikeStyle ? .3 : .24, 0, Math.PI / 2).cyl(.14, .14, .09, 12, '#9a9da0', { r: .28 }); }
   if (bikeStyle) { m.at(.0, .52, 0).box(.42, .34, .24, '#33363a', { r: .4 }); m.at(.2, .82, 0, 0, 0, -.12).geo(new THREE.CapsuleGeometry(.13, .3, 4, 10).rotateZ(Math.PI / 2), '#fff', { paint: 1, r: .2 }); m.at(-.32, .8, 0).box(.62, .1, .25, '#151515'); m.at().rod([.62, .3, .08], [.42, 1.02, .08], .025, CH, { r: .25 }).rod([.62, .3, -.08], [.42, 1.02, -.08], .025, CH, { r: .25 }).rod([-.62, .3, .1], [-.1, .45, .1], .03, '#222').rod([-.7, .34, -.14], [.0, .34, -.14], .04, CH, { r: .25 }); m.at(.58, .88, 0).ball(.1, 10, '#fff4da', { glow: 1, r: .1 }); }
   else { m.at().ext([[-.85, .5], [-.8, .78], [-.2, .8], [-.12, .38], [.3, .32], [.36, .3], [.2, .24], [-.5, .28]], .34, '#fff', { paint: 1, r: .22, bev: .06, bs: 3 }); m.at().ext([[.36, .3], [.5, .92], [.44, .95], [.28, .34]], .42, '#fff', { paint: 1, r: .22, bev: .04 }); m.at(.62, .42, 0).box(.42, .07, .15, '#fff', { paint: 1, r: .22 }); m.at(-.42, .84, 0).box(.72, .09, .28, '#1b1512'); m.at().rod([.62, .24, 0], [.43, 1.0, 0], .035, '#777', { r: .28 }); m.at(.5, 1.0, 0).ball(.1, 10, '#fff', { paint: 1, r: .22 }); m.at(.585, 1.0, 0).ball(.06, 8, '#fff4da', { glow: 1, r: .1 }); }
   m.at().rod([.4, 1.06, -.34], [.4, 1.06, .34], .018, '#222'); for (const s of [1, -1]) m.at().rod([.4, 1.06, s * .24], [.38, 1.3, s * .34], .008, '#222').at(.38, 1.32, s * .36).box(.02, .08, .12, '#222'); m.at(-.9, .66, 0).box(.05, .08, .16, '#c01810', { glow: .8 });
-  if (rider) seated(m, -.28, .86, 0, '#a87b50', '#e8e8e8', { paint: 0, helmet: bikeStyle ? '#1e2a44' : '#a02020', reach: .66, hand: .24 }); return m.done();
+  return m.done();
 }
 function train(kind) {
   const m = new MB(), Ln = 20, w = kind === 'metro' ? 2.9 : 3, h = 3.7, main = kind === 'sbahn' ? '#b5342a' : kind === 'metro' ? '#d9dde0' : '#e9e4d6', low = kind === 'sbahn' ? '#d9a441' : kind === 'metro' ? '#1d5aa6' : '#2d7a50';
@@ -139,19 +135,6 @@ function train(kind) {
   for (const z of [1, -1]) { m.at(0, 1.15, z * (w / 2 + .01)).box(Ln - .4, .6, .02, low, { r: .4 }); m.at(0, 2.35, z * (w / 2 + .005)).box(Ln - .8, .95, .02, GL, { r: .07, glow: .12 }); for (let i = -3; i <= 3; i += 2) m.at(i * 2.6, 2.0, z * (w / 2 + .02)).box(1.35, 2.1, .02, main, { r: .4 }).at(i * 2.6, 2.4, z * (w / 2 + .03)).box(1.0, .85, .02, GL, { r: .07 }); }
   for (const s of [1, -1]) { m.at(s * (Ln / 2 - .06), 2.4, 0).box(.08, 1.1, w * .8, GL, { r: .07 }); for (const z of [1, -1]) m.at(s * (Ln / 2 - .02), 1.35, z).box(.08, .18, .3, '#fff4da', { glow: 1 }); m.at(s * 6.5, .5, 0).box(3, .5, 2.2, '#1a1a1b'); }
   m.at(0, h + .1, 0).box(5, .25, 1.8, '#8b8f92'); return m.done();
-}
-
-// ------------------------------------------------------------------ people. part ids: 1/2 legs, 3/4 arms, +5 = second colour
-function human(o) {
-  const m = new MB(), sk = '#ffffff', skin = o.skin, S = { paint: 1, r: .9 }, T = p => ({ paint: 1, r: .9, part: p + 5 });
-  if (o.skirt) { m.at(0, .55, 0).lathe([[.21, -.5], [.24, -.45], [.19, .1], [.155, .42]].map(p => p), 14, sk, T(0)); for (const [s, p] of [[1, 1], [-1, 2]]) m.at(s * .08, .06, .03).box(.08, .07, .22, '#3a2a20', { part: p }); }
-  else for (const [s, p] of [[1, 1], [-1, 2]]) { m.at(s * .09, .69, 0).cyl(.082, .066, .44, 9, sk, T(p)); m.at(s * .09, .27, 0).cyl(.064, .05, .42, 9, o.short ? skin : sk, o.short ? { part: p } : T(p)); m.at(s * .09, .045, .045).box(.09, .08, .25, '#241c17', { part: p }); }
-  m.at(0, 1.02, 0, 0, 0, 0, [1, 1, .68]).cyl(.165, .15, .2, 12, sk, o.skirt ? T(0) : S); m.at(0, 1.25, 0, 0, 0, 0, [1, 1, .64]).geo(new THREE.CapsuleGeometry(.175, .2, 4, 12), sk, S); if (o.coat) m.at(0, .86, 0, 0, 0, 0, [1, 1, .72]).cyl(.18, .21, .4, 12, sk, S);
-  m.at(0, 1.5, 0).cyl(.05, .055, .1, 8, skin); m.at(0, 1.64, 0, 0, 0, 0, [.92, 1.12, 1]).ball(.105, 14, skin); m.at(0, 1.675, -.018, 0, 0, 0, [1, 1.05, 1.05]).ball(.108, 12, o.hair, { r: .75 }); m.at(0, 1.625, .1).box(.025, .035, .03, skin);
-  if (o.long) m.at(0, 1.5, -.085).geo(new THREE.CapsuleGeometry(.05, .3, 4, 8), o.hair); if (o.flower) m.at(0, 1.64, -.12).torus(.05, .02, 10, '#fff8ea');
-  for (const [s, p] of [[1, 3], [-1, 4]]) { m.at(s * .215, 1.24, 0, 0, 0, s * .06).cyl(.05, .042, .28, 8, o.sleeve === 0 ? skin : sk, o.sleeve === 0 ? { part: p } : { ...S, part: p }); m.at(s * .232, .98, .02).cyl(.037, .03, .27, 8, o.coat ? sk : skin, o.coat ? { ...S, part: p } : { part: p }); m.at(s * .236, .82, .03).ball(.042, 7, skin, { part: p }); }
-  if (o.sari) { m.at(.02, 1.24, .012, 0, 0, .62, [1, 1, .72]).cyl(.2, .2, .13, 14, sk, T(0)); m.at(.13, .98, -.14, .1).box(.18, .62, .02, sk, T(0)); }
-  if (o.bag) m.at(0, 1.25, -.18).geo(new THREE.CapsuleGeometry(.12, .16, 4, 8), o.bag); return m.done();
 }
 
 // ------------------------------------------------------------------ trees
@@ -215,16 +198,11 @@ export function bikeParts(m, X, Y, Z, ry, col, detail) {
   at(-.25, .96, 0).box(.26, .05, .15, '#231a14'); at(-.14, .955, 0).box(.14, .04, .05, '#231a14'); if (!detail) at().tube([[.2, 1.02, -.3], [.3, 1.03, -.18], [.34, 1.0, 0], [.3, 1.03, .18], [.2, 1.02, .3]], .013, '#999', { r: .25 });
   at(-.06, .3, .05, Math.PI / 2).cyl(.09, .09, .008, 20, '#444', { r: .28 }); return at;
 }
-F.cyclistDE = () => { const m = new MB(); bikeParts(m, 0, 0, 0, 0, '#ffffff'); for (let i = 0; i < m.a.length; i += 4) if (m.c[i / 4 * 3] > .99 && m.a[i + 1] < .21) m.a[i] = 1; seated(m, -.2, .94, 0, '#d9a98a', '#41607a', { helmet: '#e9e9e9', reach: .46, hand: .12, nolegs: 1 }); for (const [s, y, x] of [[1, .55, .16], [-1, .3, .02]]) { m.at().rod([-.18, .98, s * .08], [.16, y + .28, s * .1], .07, '#2a3038').rod([.16, y + .28, s * .1], [x - .05, y - .1, s * .1], .05, '#2a3038'); m.at(x, y - .14, s * .1).box(.24, .07, .08, '#eee'); } return m.done(); };
+F.cyclistDE = () => { const m = new MB(); bikeParts(m, 0, 0, 0, 0, '#ffffff'); for (let i = 0; i < m.a.length; i += 4) if (m.c[i / 4 * 3] > .99 && m.a[i + 1] < .21) m.a[i] = 1; return m.done(); };
 
 export function makeModels() {
-  const W = ['#f3c5a0', '#e0a882', '#c98f68'];
   return {
-    MB, car: { sedan: sedan(), hatch: hatch(), suv: suv(), van: van(), amb: ambassador(), taxiDE: sedan({ extra: taxiSign(1.53, '#f7d21a') }), auto: auto(), scooter: scooter(), moto: scooter(true, true), pscooter: scooter(false), pmoto: scooter(false, true), busIN: bus({ len: 10.8, h: 3.1, stripe: '#f2f0e6', open: 1, left: 1 }), busDE: bus({ len: 11.6, h: 4.05, decks: 2 }), cyclist: F.cyclistDE(), metro: train('metro'), emu: train('emu'), sbahn: train('sbahn') },
-    human: {
-      in: [human({ skin: '#9a6a44', hair: '#14100d', sleeve: 1 }), human({ skin: '#a87850', hair: '#14100d', skirt: 1, sari: 1, long: 1, flower: 1 }), human({ skin: '#8a5c3a', hair: '#1b1613', skirt: 1, sleeve: 1 }), human({ skin: '#a87850', hair: '#14100d', bag: '#2f4a7a' }), human({ skin: '#966640', hair: '#8d8a86', skirt: 1, sari: 1, long: 1 })],
-      de: [human({ skin: W[0], hair: '#5b4028', coat: 1 }), human({ skin: W[1], hair: '#8a6a3c', long: 1, coat: 1 }), human({ skin: W[0], hair: '#2a2019', bag: '#39424a' }), human({ skin: W[2], hair: '#17120f', sleeve: 1 }), human({ skin: W[1], hair: '#c9b48a', skirt: 1, long: 1 })],
-    },
+    MB, car: { sedan: sedan(), hatch: hatch(), suv: suv(), van: van(), amb: ambassador(), taxiDE: sedan({ extra: taxiSign(1.53, '#f7d21a') }), auto: auto(), scooter: scooter(), moto: scooter(true), pscooter: scooter(), pmoto: scooter(true), busIN: bus({ len: 10.8, h: 3.1, stripe: '#f2f0e6', open: 1, left: 1 }), busDE: bus({ len: 11.6, h: 4.05, decks: 2 }), cyclist: F.cyclistDE(), metro: train('metro'), emu: train('emu'), sbahn: train('sbahn') },
     tree: Object.fromEntries(['rain', 'neem', 'palm', 'linden', 'plane', 'conifer'].map(k => [k, [tree(k, 0), tree(k, 1)]])),
     prop: Object.fromEntries(Object.keys(F).filter(k => k !== 'cyclistDE').map(k => [k, F[k]()])),
   };
