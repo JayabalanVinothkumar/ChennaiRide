@@ -5,6 +5,7 @@ export const JOBS = {
     ['kaapi', 'கடற்கரை காபி', 'Coffee along the Marina', 'Two flasks of filter coffee, two thirsty regulars by the sea.', 'Filter coffee', 'senate', ['vivek', 'light']],
     ['malli', 'கோயில் மல்லி', 'Jasmine for Kapaleeshwarar', 'Fresh garlands from the lighthouse stalls to the temple before the evening lamps.', 'Jasmine', 'light', ['santhome', 'kapali']],
     ['meen', 'சைதை மீன்', 'Saidapet market run', 'From the market to Anna Salai and back to the temple street before the ice melts.', 'Fresh fish', 'saimarket', ['saimetro', 'karani']],
+    ['paper', 'காலை நாளிதழ்', 'Morning papers', 'From Theekkathir to Mosque Garden, then under the railway through the Jones Road underpass to the temple.', 'Newspapers', 'theek', ['mgarden', 'karani']],
     ['parcel', 'பாலம் தாண்டி', 'Across the Adyar', 'A parcel from Panagal Maaligai over Maraimalai Adigal Bridge to Little Mount.', 'Parcel', 'panagal', ['marmalong', 'littlemount']],
   ],
   berlin: [

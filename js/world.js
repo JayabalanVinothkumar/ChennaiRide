@@ -63,15 +63,15 @@ export class World {
     const to = Math.atan2(r.x - l.x, r.z - l.z); if (!l.a) return to; const c = ['santhome', 'matth', 'rosen', 'littlemount'].includes(k) ? Math.PI / 2 : 0, d = Math.cos(to - l.a - (k === 'littlemount' ? 0 : c)); return d < 0 ? l.a + Math.PI : l.a;
   }
   block(l, k) { // walls of a landmark for collisions
-    this.lmWalls ||= []; const box = (cx, cz, w, d) => { const c = Math.cos(l.face), s = Math.sin(l.face), P = (x, z) => [l.x + (cx + x) * c + (cz + z) * s, l.z - (cx + x) * s + (cz + z) * c], q = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; this.lmWalls.push(a[0], a[1], b[0], b[1]); } };
+    this.lmWalls ||= []; if (l.type === 'spot') return; const box = (cx, cz, w, d) => { const c = Math.cos(l.face), s = Math.sin(l.face), P = (x, z) => [l.x + (cx + x) * c + (cz + z) * s, l.z - (cx + x) * s + (cz + z) * c], q = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; this.lmWalls.push(a[0], a[1], b[0], b[1]); } };
     if (['napier', 'marmalong', 'saimarket', 'anna', 'mgr', 'fort'].includes(k)) return; if (k === 'bierpinsel') return box(0, 0, 7, 9); if (k === 'warmem') return box(0, 0, 24, 24); if (k === 'light') return box(0, 0, 24, 15); if (k === 'sairail') { box(0, 8, l.w * 2.4, 5); return box(0, -8, l.w * 2.4, 5); } if (['matth', 'rosen', 'santhome'].includes(k)) return box(0, 0, Math.max(l.w, 40), 18); if (l.type === 'temple') return box(0, 0, Math.max(30, Math.max(l.w, l.d) + 6), Math.max(24, Math.min(l.w, l.d) + 6)); box(0, 0, l.w || 20, l.d || 20);
   }
 
   // ---------------------------------------------------------------- flyovers, viaducts, railway lines
   decks() {
     const ch = new Map(); this.dg = new Map(); this.rails = []; const cc = this.IN ? '#cfc9bb' : '#b9b8b2';
-    for (const [w10, kind, raw] of this.ix.decks) {
-      const w = w10 / 10, P = []; for (let i = 0; i < raw.length; i += 3) P.push([raw[i] / 10, raw[i + 1] / 10, raw[i + 2] / 10]); if (P.length < 2) continue; if (kind) this.rails.push({ kind, P });
+    for (const [w10, kind, raw, roof] of this.ix.decks) {
+      const w = w10 / 10, P = []; for (let i = 0; i < raw.length; i += 3) P.push([raw[i] / 10, raw[i + 1] / 10, raw[i + 2] / 10]); if (P.length < 2) continue; if (kind === 3) { this.underpass(w, P, roof[0] / 10, roof[1] / 10); continue; } if (kind) this.rails.push({ kind, P });
       const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], q = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / q, (b[0] - a[0]) / q]; }); let acc = 0;
       for (let i = 0; i + 1 < P.length; i++) {
         const a = P[i], c = P[i + 1], q = Math.hypot(c[0] - a[0], c[1] - a[1]); if (q < .05) continue; const key = (a[0] >> 9) + ',' + (a[1] >> 9); let b = ch.get(key); b || ch.set(key, b = new LB());
@@ -91,11 +91,33 @@ export class World {
     }
     for (const b of ch.values()) { const m = new THREE.Mesh(b.geometry(), this.mats.wall); m.castShadow = m.receiveShadow = true; this.root.add(m); }
   }
+  // road trench with retaining walls that dives under the railway
+  underpass(w, P, r0, r1) {
+    const b = new LB(), lamp = new LB(), h = w / 2, T1 = .3, WALL = '#cfc8b6', IN = '#8f897c'; this.lmWalls ||= []; this.dips ||= []; let acc = 0; const S = P.map((p, i) => i ? acc += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0);
+    const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)], q = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [-(c[1] - a[1]) / q, (c[0] - a[0]) / q]; }), pt = (i, o, y) => [P[i][0] + N[i][0] * o, y, P[i][1] + N[i][1] * o];
+    for (let i = 0; i + 1 < P.length; i++) {
+      const j = i + 1, q = S[j] - S[i], y0 = P[i][2], y1 = P[j][2], m = (S[i] + S[j]) / 2, inn = m > r0 && m < r1, top = inn ? -.45 : .85, f = inn ? .5 : 1, col = inn ? IN : WALL, u = q / 3; if (q < .01) continue;
+      for (let gx = (Math.min(P[i][0], P[j][0]) - w) >> 5; gx <= (Math.max(P[i][0], P[j][0]) + w) >> 5; gx++) for (let gz = (Math.min(P[i][1], P[j][1]) - w) >> 5; gz <= (Math.max(P[i][1], P[j][1]) + w) >> 5; gz++) { const k = gx * 65536 + gz; let g = this.dg.get(k); g || this.dg.set(k, g = []); g.push([P[i], P[j], h + .1]); }
+      b.quad(pt(i, h, y0 + .02), pt(j, h, y1 + .02), pt(j, -h, y1 + .02), pt(i, -h, y0 + .02), u, w / 3, inn ? '#77757a' : '#d8d6d2', L.deck); b.quad(pt(i, .06, y0 + .035), pt(j, .06, y1 + .035), pt(j, -.06, y1 + .035), pt(i, -.06, y0 + .035), 1, 1, inn ? '#8d8b84' : '#f2f0e8', L.stucco);
+      for (const s of [1, -1]) {
+        const H = h * s, O = (h + T1) * s, Q = (A, B, C, D, ww, hh, c, l) => s > 0 ? b.quad(B, A, D, C, ww, hh, c, l) : b.quad(A, B, C, D, ww, hh, c, l);
+        Q(pt(i, H, y0), pt(j, H, y1), pt(j, H, top), pt(i, H, top), u, (top - (y0 + y1) / 2) / 3, col, L.bitumen); const e = Math.min(.55, .2 - y0), g = Math.min(.55, .2 - y1);   // kerb band in yellow and black
+        if (i % 2 === 0) Q(pt(i, H - .02 * s, y0 + .05), pt(j, H - .02 * s, y1 + .05), pt(j, H - .02 * s, y1 + .05 + g), pt(i, H - .02 * s, y0 + .05 + e), 1, .2, inn ? '#8a6d1c' : '#e8b92a', L.stucco); else Q(pt(i, H - .02 * s, y0 + .05), pt(j, H - .02 * s, y1 + .05), pt(j, H - .02 * s, y1 + .05 + g), pt(i, H - .02 * s, y0 + .05 + e), 1, .2, '#26262a', L.stucco);
+        if (!inn) { Q(pt(j, O, -.1), pt(i, O, -.1), pt(i, O, top), pt(j, O, top), u, .3, WALL, L.bitumen); Q(pt(i, H - .05 * s, top), pt(j, H - .05 * s, top), pt(j, O, top), pt(i, O, top), u, .15, '#e3dccb', L.stucco); }
+        const A = pt(i, H + .1 * s, 0), B = pt(j, H + .1 * s, 0); this.lmWalls.push(A[0], A[2], B[0], B[2]);
+        if (inn && i % 2) { const c = s * (h - .12), z0 = pt(i, c, -1.05), z1 = pt(j, c, -1.05), k = [0, .08].map(d => [[z0[0], z0[1] + d, z0[2]], [z1[0], z1[1] + d, z1[2]]]); s > 0 ? lamp.quad(k[0][1], k[0][0], k[1][0], k[1][1], 1, 1, '#ffffff', 0) : lamp.quad(k[0][0], k[0][1], k[1][1], k[1][0], 1, 1, '#ffffff', 0); }
+      }
+      if (inn) b.quad(pt(i, -h, -.45), pt(j, -h, -.45), pt(j, h, -.45), pt(i, h, -.45), u, w / 3, '#6d675c', L.bitumen);
+    }
+    for (let [d, s] of [[r0, -1], [r1, 1]]) { let i = S.findIndex(v => v > d - .1); if (i < 1) continue; const A = pt(i, h + T1, -.47), B = pt(i, -h - T1, -.47), up = y => [[A[0], y, A[2]], [B[0], y, B[2]]], F = (y0, y1, c, l) => { const [a, e] = up(y0), [g, k] = up(y1); s > 0 ? b.quad(a, e, k, g, w / 3, (y1 - y0) / 3, c, l) : b.quad(e, a, g, k, w / 3, (y1 - y0) / 3, c, l); }; F(-.47, 1.15, '#d8cfba', L.bitumen); s = -s; F(-.05, 1.15, '#c9c0aa', L.bitumen); this.dips.push({ x: P[i][0], z: P[i][1], nx: (P[Math.min(i + 1, P.length - 1)][0] - P[i - 1][0]), nz: (P[Math.min(i + 1, P.length - 1)][1] - P[i - 1][1]), s: -s }); }
+    for (const e of this.E) if (Math.abs(e.p[0] - P[0][0]) < 300 && Math.abs(e.p[1] - P[0][1]) < 300) { const o = this.sample(e, e.len / 2, {}); if (this.deckAt(o.x, o.z, 0, 1)?.y < -.3 && e.w < w + .3) e.dip = e.nw = 1; else for (let d = 0; d <= e.len && !e.nw; d += 4) { this.sample(e, d, o); for (const s of [-1, 1]) { const q = s * (e.w / 2 + 1.3); if (this.deckAt(o.x - o.dz * q, o.z + o.dx * q, 0, 1)?.y < -.2) e.nw = 1; } } }
+    for (const [g, mt] of [[b, this.mats.wall], [lamp, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.8, 2.3), side: THREE.DoubleSide })]]) { const m = new THREE.Mesh(g.geometry(), mt); m.castShadow = m.receiveShadow = g === b; this.root.add(m); }
+  }
   pillarOK(x, z, kind) { if (kind === 2) return true; const r = this.nearest(x, z, 16, e => e.c < 9); return !r || r.d > r.e.w / 2 + 1 || r.d < 1.4; }
-  deckAt(x, z, y) { const g = this.dg.get((x >> 5) * 65536 + (z >> 5)); let best = null; if (g) for (const [a, c, h] of g) { const dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * f, z - a[1] - dz * f); if (d > h) continue; const Y = a[2] + (c[2] - a[2]) * f; if (Math.abs(Y - y) < 1.1 && (!best || h - d > best.edge)) best = { y: Y, edge: h - d, nx: x - a[0] - dx * f, nz: z - a[1] - dz * f, l: d }; } return best; }
+  deckAt(x, z, y, any) { const g = this.dg.get((x >> 5) * 65536 + (z >> 5)); let best = null; if (g) for (const [a, c, h] of g) { const dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * f, z - a[1] - dz * f); if (d > h) continue; const Y = a[2] + (c[2] - a[2]) * f; if ((Math.abs(Y - y) < 1.1 || any && Y < 0) && (!best || h - d > best.edge)) best = { y: Y, edge: h - d, nx: x - a[0] - dx * f, nz: z - a[1] - dz * f, l: d }; } return best; }
 
   // ---------------------------------------------------------------- tiles
-  ground0() { const g = new THREE.PlaneGeometry(16000, 16000); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: this.IN ? 0x24403f : 0x5c6e3c, roughness: this.IN ? .3 : 1 })); m.position.y = this.IN ? -2.05 : -.6; m.receiveShadow = false; this.root.add(m); }
+  ground0() { const g = new THREE.PlaneGeometry(16000, 16000); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: this.IN ? 0x24403f : 0x5c6e3c, roughness: this.IN ? .3 : 1 })); m.position.y = this.IN ? -5.5 : -.6; m.receiveShadow = false; this.root.add(m); }
   update(x, z, force) { this.signs.update(x, z);
     const R = this.q.radius; if (!force && Math.hypot(x - this.px, z - this.pz) < 9 && !this.dirty) { this.feed(x, z); return; }
     this.px = x; this.pz = z; this.dirty = 0; const i0 = Math.floor(x / T), j0 = Math.floor(z / T), { i0: a, i1: b, j0: c, j1: d } = this.ix;

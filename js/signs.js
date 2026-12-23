@@ -27,6 +27,10 @@ export class Signs {
     const L = this.w.ix.lm; if (this.w.IN) {
       if (L.sairail) for (const s of [-1, 1]) this.put(['சைதாப்பேட்டை', 'सैदापेट', 'SAIDAPET'], { bg: '#f2b41a', fg: '#17150f', even: 1, ratio: 1.75 }, L.sairail, -L.sairail.w * .7, 3.1, s * 8, Math.PI / 2, 2, 1);
       if (L.saimetro) this.put(['சைதாப்பேட்டை மெட்ரோ', 'Saidapet Metro'], { bg: '#1d3f94', fg: '#ffffff' }, L.saimetro, 0, 5, L.saimetro.d / 2 + .3, 0, 1.1, 1);
+      if (L.theek) this.put(['தீக்கதிர்', 'THEEKKATHIR'], { bg: '#ffffff', fg: '#b3202a' }, L.theek, .9, 5.05, L.theek.d / 2 + .95, 0, 1.35);
+      if (L.mariamman) this.put(['ஸ்ரீ தேவி மாரியம்மன் கோயில்', 'Sri Devi Mariamman Temple'], { bg: '#b3202a', fg: '#ffe27a' }, L.mariamman, 0, 3.1, Math.max(L.mariamman.d, 6) / 2 + 1.75, 0, .8);
+      if (L.mosque) this.put(['Dastageer Sahib Jamia Masjid', 'Mosque Garden'], { bg: '#1f6b4c', fg: '#ffffff' }, L.mosque, 0, 4.9, L.mosque.d / 2 + .75, 0, .9);
+      for (const d of this.w.dips || []) { const a = Math.atan2(d.nx * d.s, d.nz * d.s); this.put(['ஜோன்ஸ் சாலை சுரங்கப்பாதை', 'Jones Road Subway'], { bg: '#0f5a38', fg: '#ffffff' }, { x: d.x + Math.sin(a) * .12, z: d.z + Math.cos(a) * .12, face: 0 }, 0, .38, 0, a, 1.0); }
       if (L.saimarket) this.put(['சைதாப்பேட்டை மார்க்கெட்', 'Saidapet Market'], { bg: '#0f5a3c', fg: '#ffe27a' }, L.saimarket, 0, 6.2, L.saimarket.d / 2 + 1.95, 0, 1.6);
       if (L.central) this.put(['புரட்சித் தலைவர் டாக்டர் எம்.ஜி.ராமச்சந்திரன் சென்ட்ரல்', 'Chennai Central'], { bg: '#b3202a', fg: '#ffffff' }, L.central, 0, 6.6, L.central.d / 2 + 8.4, 0, 1.4);
     } else if (L.titania) for (const [x, z, r] of [[0, L.titania.d / 2, 0], [L.titania.w / 2, 0, Math.PI / 2]]) this.put(['TITANIA PALAST'], { bg: 'rgba(0,0,0,0)', fg: '#5a1f2a', clear: 1, wt: 800 }, L.titania, x, 14.6, z, r, 1.9);

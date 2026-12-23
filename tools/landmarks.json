@@ -261,6 +261,110 @@
    "clear": 20,
    "title": "Little Mount Shrine",
    "sub": "சின்னமலை தேவாலயம்"
+  },
+  "jonessub": {
+   "at": [
+    80.224356,
+    13.025281
+   ],
+   "fit": 0,
+   "type": "spot",
+   "title": "Jones Road Underpass",
+   "sub": "ஜோன்ஸ் சாலை சுரங்கப்பாதை",
+   "go": [
+    -2668,
+    2748.5,
+    3.14
+   ]
+  },
+  "ejones": {
+   "at": [
+    80.226624,
+    13.0252
+   ],
+   "fit": 0,
+   "type": "spot",
+   "title": "East Jones Road",
+   "sub": "கிழக்கு ஜோன்ஸ் சாலை",
+   "go": [
+    -2398,
+    2777,
+    2.98
+   ]
+  },
+  "potter": {
+   "at": [
+    80.227371,
+    13.024948
+   ],
+   "fit": 0,
+   "type": "spot",
+   "title": "Potter Street",
+   "sub": "குயவர் தெரு",
+   "go": [
+    -2451.5,
+    2774,
+    -1.7
+   ]
+  },
+  "theek": {
+   "at": [
+    80.22729,
+    13.02503
+   ],
+   "name": "தீக்கதிர்",
+   "title": "Theekkathir",
+   "sub": "தீக்கதிர்",
+   "go": [
+    -2424,
+    2773.5,
+    3.03
+   ]
+  },
+  "mariamman": {
+   "at": [
+    80.22751,
+    13.025
+   ],
+   "search": 6,
+   "nearest": 1,
+   "title": "Sri Devi Mariamman Temple",
+   "sub": "ஸ்ரீ தேவி மாரியம்மன் கோயில்",
+   "go": [
+    -2476,
+    2764.5,
+    -0.12
+   ],
+   "clear": 9.5
+  },
+  "mosque": {
+   "at": [
+    80.22721,
+    13.02567
+   ],
+   "name": "Dastageer",
+   "title": "Dastageer Sahib Jamia Masjid",
+   "sub": "Mosque Garden, East Jones Road",
+   "go": [
+    -2467,
+    2756,
+    1.5
+   ]
+  },
+  "mgarden": {
+   "at": [
+    80.22728,
+    13.02535
+   ],
+   "fit": 0,
+   "type": "spot",
+   "title": "Mosque Garden",
+   "sub": "East Jones Road",
+   "go": [
+    -2468,
+    2760,
+    1.45
+   ]
   }
  },
  "berlin": {

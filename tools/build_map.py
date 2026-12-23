@@ -118,6 +118,49 @@ for q in segs:
             E.append(dict(c=c, w=w, ow=ow, n=q['n'], en=q['en'], g=sub, a=node(n1), b=node(n2), br=br, wb=wb or (lv >= 1 and WATER.intersects(sub)), h0=0., h1=0., lv=lv))
 for i, e in enumerate(E): G[e['a']].append(i); G[e['b']].append(i)
 
+# underpasses that can be ridden: the tagged tunnel gets ramps on both sides, and the service roads beside it move clear of the trench
+UNDER = {'chennai': ['East Jones Road']}.get(CITY, []); DEPTH, USL, UW = 4.0, .075, 5.8
+under, TRENCH, UALL = [], [], Polygon()
+def rest(e, n):                              # (straightest continuation at node n)
+    h = -heading0(E[e], n); return max((m for m in G[n] if m != e and E[m]['n'] == E[e]['n']), key=lambda m: float(h @ heading0(E[m], n)), default=None)
+def heading0(e, n):
+    c = np.asarray(e['g'].coords); c = c if e['a'] == n else c[::-1]; d = c[1] - c[0]; return d / (np.hypot(*d) + 1e-9)
+for i in [i for i, e in enumerate(E) if e['lv'] < 0 and e['n'] in UNDER]:
+    t = E[i]; R0 = DEPTH / USL; chain = [t['g']]; ok = 1
+    for n in (t['a'], t['b']):
+        m = rest(i, n); e = E[m] if m is not None else None
+        if not e or e['g'].length < R0 + 12: ok = 0; break
+        g = e['g'] if e['a'] == n else e['g'].reverse(); far = other0 = e['b'] if e['a'] == n else e['a']
+        cut = R0 - 5; k = node(f'under{i}_{n}'); ramp, keep = substring(g, 0, cut), substring(g, cut, g.length)
+        # the old edge keeps the far part, the ramp becomes a new edge
+        e.update(g=keep, a=k, b=far); G[n].remove(m); G[k].append(m)
+        E.append(dict(e, g=ramp, a=n, b=k, w=UW, lv=-1, sub=1)); G[n].append(len(E) - 1); G[k].append(len(E) - 1); chain.append(ramp)
+    if not ok: continue
+    t.update(sub=1, w=UW); line = shapely.line_merge(shapely.MultiLineString([LineString(c.coords) for c in chain]))
+    if line.geom_type != 'LineString': print('underpass not joined'); continue
+    s0, s1 = sorted((line.project(Point(t['g'].coords[0])), line.project(Point(t['g'].coords[-1])))); s0 -= 5; s1 += 5; L = line.length
+    ds = sorted({0., L, s0, s1, *np.arange(0, L, 5).tolist()}); y = lambda d: -DEPTH * min(1, max(0, 1.0 if s0 <= d <= s1 else d / s0 if d < s0 else (L - d) / (L - s1)))
+    pr = [(p.x, p.y, y(d)) for d in ds for p in [line.interpolate(d)]]; under.append((UW, 3, pr, [round(s0 * 10), round(s1 * 10)]))
+    half = UW / 2 + .35; TRENCH += [substring(line, 0, s0).buffer(half, cap_style='flat'), substring(line, s1, L).buffer(half, cap_style='flat')]; UALL = unary_union([UALL, line.buffer(half + .1, cap_style='flat')])
+    for e in E:                              # service roads
+        if e.get('sub') or e['g'].distance(line) > 9 or e['lv'] > 0: continue
+        beside = [p for p in e['g'].coords if line.distance(Point(p)) < 9]
+        if len(beside) < 1 or e['c'] not in ('residential', 'service', 'unknown', 'living_street'): continue
+        g = shapely.segmentize(e['g'], 4); out = []; w = min(e['w'], 4.4)
+        for x, z in g.coords:
+            p = Point(x, z); d = line.project(p); q = line.interpolate(d); r = math.hypot(x - q.x, z - q.y); edge = min(d, L - d)
+            open_ = d < s0 or d > s1; need = (half + w / 2 + .2) * min(1, edge / 14)
+            if open_ and .3 < r < need and edge > 0: x, z = q.x + (x - q.x) / r * need, q.y + (z - q.y) / r * need
+            out.append((x, z))
+        e['g'] = LineString(out).simplify(.1)
+        if e['g'].distance(line) < 8 and e['g'].intersection(line.buffer(9)).length > .4 * e['g'].length: e['w'] = w
+TRENCH = unary_union(TRENCH) if TRENCH else Polygon()
+if IN:                                       # the lanes around the mosque are called Mosque Garden
+    for e in E:
+        m = e['g'].interpolate(.5, normalized=True)
+        if not e['n'] and e['lv'] == 0 and e['c'] in ('residential', 'living_street') and -2495 < m.x < -2425 and 2672 < m.y < 2768: e['n'] = 'Mosque Garden'
+    print('underpasses', len(under), 'Mosque Garden lanes', sum(e['n'] == 'Mosque Garden' for e in E))
+
 # flyovers: rise to full height on the bridge, come down along the straightest continuation
 H = 6.2; SL = .075
 hn = collections.defaultdict(float)
@@ -262,7 +305,7 @@ for k, v in LM.items():
     if v.get('clear'):
         pc = p.buffer(v['clear']) if not rec['w'] or v.get('round') else Point(rec['x'], rec['z']).buffer(v['clear'])
         removed |= {i for i in bt.query(pc) if pc.contains(B[i]['g'].centroid)}
-    rec.update({k2: v[k2] for k2 in ('title', 'sub', 'type') if k2 in v}); lm_out[k] = rec
+    rec.update({k2: v[k2] for k2 in ('title', 'sub', 'type', 'go') if k2 in v}); lm_out[k] = rec
 B = [q for i, q in enumerate(B) if i not in removed]
 
 ras = sys.argv[4:]
@@ -315,7 +358,7 @@ for q in B:
         for g in polys(p['g']):
             blds.append(dict(g=g, h=h, c=cl, mh=mh, rs=p.get('roof_shape') or q['roof_shape'], fc=p.get('facade_color') or q['facade_color'], id=q['id'], part=bool(ps)))
 # keep the road clear of outlines that spill onto it
-core = [e['g'].buffer(e['w'] / 2 * .92 + .3, quad_segs=2, cap_style='flat') for e in ground if e['c'] not in ('service', 'unknown', 'track', 'pedestrian')]
+core = [UALL.buffer(.4)] * (not UALL.is_empty) + [e['g'].buffer(e['w'] / 2 * .92 + .3, quad_segs=2, cap_style='flat') for e in ground if e['c'] not in ('service', 'unknown', 'track', 'pedestrian')]
 CT = STRtree(core); idx = CT.query(np.array([b['g'] for b in blds], object), 'intersects')
 hit = collections.defaultdict(list)
 for i, k in idx.T: hit[i].append(core[k])
@@ -363,8 +406,10 @@ def put(k, x, z, *r):
     i, j = tile_of(x, z)
     if I0 <= i <= I1 and J0 <= j <= J1: PR[i, j][k].append([round((x - i * T) * 10), round((z - j * T) * 10), *r])
 shapely.prepare(BG)
+FRONT = [(lm_out[k]['x'], lm_out[k]['z'], q) for k, q in (('theek', 21), ('mariamman', 15)) if k in lm_out]   # nothing hides these fronts
 def free(x, z, r=.7, road=True):
     p = Point(x, z).buffer(r, quad_segs=2)
+    if UALL.intersects(p) or any(abs(x - a) < q and abs(z - b) < q for a, b, q in FRONT): return False
     if len(BT.query(p, 'intersects')) or WATER.intersects(p): return False
     return not (road and len(RT.query(p, 'intersects')))
 for q in land:
@@ -510,13 +555,13 @@ def tile(ij):
     o = {}
     R = unary_union(RP[RT.query(bx)]) if len(RT.query(bx)) else Polygon()
     bk = BT.query(bx); BU = unary_union(BG[bk]) if len(bk) else Polygon()
-    Wt = WATER.intersection(bx)
+    Wt = WATER.intersection(bx); hole = TRENCH.intersection(bx.buffer(1)); R = R.difference(hole)
     if not Wt.is_empty and Wt.area > 1: o['w'] = clip(Wt, bx, ox, oz, 2, .1)
-    s = SWT.query(bx); S = unary_union([SWP[k] for k in s]).difference(R) if len(s) else Polygon()
+    s = SWT.query(bx); S = unary_union([SWP[k] for k in s]).difference(R).difference(hole) if len(s) else Polygon()
     S = S.difference(BU) if not S.is_empty else S
     S = S.buffer(-.25, join_style='mitre').buffer(.25, join_style='mitre')
     o['r'] = clip(R, bx, ox, oz); o['s'] = clip(S, bx, ox, oz, 1.5)
-    used = unary_union([R, S, Wt])
+    used = unary_union([R, S, Wt, hole])
     pk = PT.query(bx); P = unary_union([PP[k] for k in pk]).difference(used) if len(pk) else Polygon()
     for k in ('p', 'n', 'g', 'f'):
         v, t = CVT[k]; q = t.query(bx); g = unary_union([v[a] for a in q]) if len(q) else Polygon()
@@ -525,7 +570,7 @@ def tile(ij):
         c = clip(g, bx, ox, oz, 2, .15)
         used = unary_union([used, g])
         if c: o[{'f': 'g2'}.get(k, k)] = c
-    o['b0'] = clip(bx.difference(used), bx, ox, oz, 1, .08)
+    o['b0'] = clip(bx.difference(used.buffer(-.2)), bx, ox, oz, 1, .08)
     o['b'] = [building(k, ox, oz) for k in bytile.get(ij, [])]
     # lane markings, bridge rails
     da, br = [], []
@@ -552,7 +597,7 @@ with Pool(4) as p: res = p.map(tile, ts, chunksize=8)
 names = {}; ge = []
 for e in E:
     if e['c'] in ('track',): continue
-    if e['lv'] < 0: continue
+    if e['lv'] < 0 and not e.get('sub'): continue
     x, y, X, Y = e['g'].bounds
     if not WORLD.intersects(e['g']): continue
     c = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'unknown', 'service'].index(e['c'])
@@ -562,7 +607,7 @@ for e in E:
     ge.append([c, round(e['w'] * 2), int(e['ow']), nm, e['a'], e['b'], d])
 used = sorted({v for e in ge for v in e[4:6]}); rn = {v: k for k, v in enumerate(used)}
 for e in ge: e[4], e[5] = rn[e[4]], rn[e[5]]
-dk = [[round(w * 10), k, [round(v * 10) for p in pr for v in p]] for w, k, pr in decks]
+dk = [[round(w * 10), k, [round(v * 10) for p in pr for v in p]] for w, k, pr in decks] + [[round(w * 10), k, [round(v * 10) for p in pr for v in p], roof] for w, k, pr, roof in under]
 wat = [enc(p, 0, 0) for p in polys(WATER.intersection(WORLD).simplify(4)) if p.area > 400]
 grn = [enc(p, 0, 0) for p in polys(unary_union(cover['g'] + cover['f']).intersection(WORLD).simplify(4)) if p.area > 1500]
 bch = [enc(p, 0, 0) for p in polys(BEACH.intersection(WORLD).simplify(4)) if p.area > 1500]
