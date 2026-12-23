@@ -1,20 +1,30 @@
-// All surfaces are painted here at start-up: colour, relief, gloss and paint mask per layer.
+// Surfaces are composed here at start-up: photographed plaster, brick, stone and asphalt, with windows and trim painted on top.
+// Each layer carries colour, relief, gloss and a paint mask.
 import * as THREE from 'three';
 import { L, G, rng } from './layers.js';
 
 export const U = { night: { value: 0 }, time: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, wet: { value: 0 } };
 
-function painter(S) {
+const PHOTOS = ['asphalt', 'slab', 'paver', 'grass', 'sand', 'dirt', 'cobble', 'ballast', 'stucco', 'plaster', 'brick', 'tiles', 'wood', 'corrugated', 'shutter', 'concrete'];
+async function loadPhotos() { const one = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error(n)); i.src = `assets/surfaces/${n}.webp`; }); return Object.fromEntries(await Promise.all(PHOTOS.map(async n => [n, await Promise.all([one(n), one(n + '_n')])]))); }
+
+function painter(S, photos) {
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true }); };
-  const C = mk(), D = mk(), H = mk();             // colour, data (r paint mask, g roughness), height
+  const C = mk(), D = mk(), H = mk(), M = mk();   // colour, data (r paint mask, g roughness, b photo relief on), height, photo relief
+  C.imageSmoothingQuality = M.imageSmoothingQuality = 'high';
   let r = rng(1);
   const P = {
-    S, C, D, H, r: () => r(), seed: n => { r = rng(n); },
+    S, C, D, H, M, r: () => r(), seed: n => { r = rng(n); },
     // o: c colour, t takes the building's paint, h height, g roughness
     path(f, o) {
       if (o.c) { C.fillStyle = o.c; C.beginPath(); f(C); C.fill(); }
       if (o.t !== undefined || o.g !== undefined) { D.fillStyle = `rgb(${(o.t || 0) * 255 | 0},${(o.g ?? .9) * 255 | 0},0)`; D.beginPath(); f(D); D.fill(); }
       if (o.h !== undefined) { const v = o.h * 255 | 0; H.fillStyle = `rgb(${v},${v},${v})`; H.beginPath(); f(H); H.fill(); }
+    },
+    // fill the layer with a photographed surface, repeated rep times
+    photo(name, rep, t, h = .5) {
+      const [a, b] = photos[name], q = S / rep; for (let i = 0; i < rep; i++) for (let j = 0; j < rep; j++) { C.drawImage(a, i * q, j * q, q, q); M.drawImage(b, i * q, j * q, q, q); }
+      const m = M.getImageData(0, 0, S, S), d = new ImageData(S, S), e = d.data, f = m.data; for (let i = 0; i < e.length; i += 4) { e[i] = t * 255; e[i + 1] = f[i + 2]; e[i + 2] = 255; e[i + 3] = 255; } D.putImageData(d, 0, 0); const v = h * 255 | 0; H.fillStyle = `rgb(${v},${v},${v})`; H.fillRect(0, 0, S, S);
     },
     rect(x, y, w, h, o) { P.path(c => c.rect(x * S, y * S, w * S, h * S), o); },
     poly(pts, o) { P.path(c => pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0] * S, p[1] * S)), o); },
@@ -45,7 +55,7 @@ function win(P, x, y, w, h, { frame = '#f4f2ea', mull = 1, tr = .3, f = .018, gl
 }
 
 const PAINT = {
-  stucco(P) { P.base('#f2efe8', 1, .92); P.noise(260, .05, .05, [70, 60, 45]); P.noise(500, .04, .006, [40, 30, 20], .16); P.streaks(16, .07); P.grain(9); },
+  stucco(P) { P.photo('stucco', 1, 1); P.streaks(16, .09); },
   alt(P, k) {
     PAINT.stucco(P);
     const x = .28, w = .44, y = .2, h = .6, tr = { t: 1, g: .85, h: .78, c: '#fbf8f1' };
@@ -72,11 +82,11 @@ const PAINT = {
     P.shade(.02, .29, .96, .2, .5); P.rect(0, .91, 1, .09, { c: '#77746c', t: 0, g: .8, h: .6 }); for (const x of [0, .97]) P.rect(x, .26, .03, .74, { c: '#55565a', t: 0, g: .35, h: .75 });
   },
   curtain(P) { P.base('#9fb0b8', .35, .3, .5); P.rect(.03, .05, .94, .62, { c: '#2b3b46', t: 0, g: .04, h: .3 }); P.rect(.03, .7, .94, .27, { c: '#c8cdcf', t: .8, g: .3, h: .45 }); P.rect(.49, .05, .02, .62, { c: '#c2c8ca', t: 0, g: .3, h: .6 }); },
-  brick(P, a = '#a4462f') { P.base('#b6a797', 0, .95, .3); const n = 26, m = 8; for (let j = 0; j < n; j++) for (let i = -1; i < m; i++) { const l = 31 + P.r() * 13, x = (i + (j & 1) * .5) / m; P.rect(x + .0045, j / n + .0045, 1 / m - .009, 1 / n - .009, { c: `hsl(${11 + P.r() * 7},${62 + P.r() * 12}%,${l + 6}%)`, t: 0, g: .85, h: .6 + P.r() * .15 }); if (x < 0) P.rect(x + 1.0045, j / n + .0045, 1 / m - .009, 1 / n - .009, { c: `hsl(12,55%,${l + 6}%)`, t: 0, g: .85, h: .65 }); } P.streaks(12, .12); P.grain(12); },
+  brick(P) { P.photo('brick', 3, 0); P.streaks(10, .1); },
   brickGothic(P) { PAINT.brick(P); P.arch(.2, .1, .6, .78, { c: '#8e3a27', t: 0, g: .8, h: .95 }); P.arch(.255, .16, .49, .7, { c: '#efe7d8', t: 0, g: .8, h: .35 }); win(P, .28, .19, .44, .66, { arch: 1, mull: 1, tr: .42, frame: '#ece6d8' }); P.rect(.18, .87, .64, .04, { c: '#c9bba4', t: 0, g: .8, h: 1 }); P.rect(0, .965, 1, .035, { c: '#7f3524', t: 0, g: .8, h: .95 }); },
-  tiles(P) { P.base('#6d6d6d', 1, .8, .1); const n = 10, m = 8; for (let j = 0; j < n; j++) for (let i = -1; i <= m; i++) { const v = 205 + P.r() * 50 | 0, x = (i + (j & 1) * .5) / m, y = j / n; P.path(c => { const S = P.S; c.moveTo((x + .006) * S, y * S); c.lineTo((x + .006) * S, (y + .075) * S); c.ellipse((x + .5 / m) * S, (y + .075) * S, (.5 / m - .006) * S, .03 * S, 0, Math.PI, 0, true); c.lineTo((x + 1 / m - .006) * S, y * S); }, { c: `rgb(${v},${v},${v})`, t: 1, g: .72, h: .5 + .3 * P.r() }); P.shade(x, y, 1 / m, .02, .4); } P.noise(60, .12, .06, [30, 40, 20]); },
-  bitumen(P) { P.base('#d8d8d6', 1, .95); P.noise(160, .04, .12, [40, 40, 40]); P.noise(700, .14, .005, [30, 30, 30], .2); P.rect(0, .49, 1, .006, { c: '#8a8a88', t: 1, g: .9, h: .3 }); P.grain(16); },
-  plaster(P) { P.base('#f4f1ea', 1, .9); P.noise(180, .035, .09, [90, 70, 50]); P.noise(400, .05, .008, [50, 40, 30], .18); P.streaks(46, .22, '46,42,38'); P.noise(24, .06, .05, [60, 58, 54]); P.grain(9); },
+  tiles(P) { P.photo('tiles', 1, 1); },
+  bitumen(P) { P.photo('concrete', 1, 1); P.noise(160, .05, .12, [40, 40, 40]); P.rect(0, .49, 1, .006, { c: '#8a8a88', t: 1, g: .9, h: .3 }); P.streaks(12, .12); },
+  plaster(P) { P.photo('plaster', 1, 1); P.streaks(46, .26, '46,42,38'); P.noise(24, .06, .05, [60, 58, 54]); },
   inWindow(P, k = 0) {
     PAINT.plaster(P); const x = .24, y = .28, w = .52, h = .42;
     P.rect(x - .05, y - .05, w + .1, h + .1, { c: '#fffdf6', t: k === 2 ? .3 : 1, g: .8, h: .62 }); win(P, x, y, w, h, { mull: 2, tr: 0, frame: k ? '#5b3a22' : ['#7a4a2a', '#e8e6df'][0], depth: .1, glass: '#1f2a30' });
@@ -92,46 +102,38 @@ const PAINT = {
     for (let s = 0; s < 5; s++) { const y = .34 + s * .115; P.rect(.05, y + .085, .9, .012, { c: '#7d6a4f', t: 0, g: .7, h: .3 }); let x = .06; while (x < .92) { const w = .022 + P.r() * .05, h = .04 + P.r() * .045; P.rect(x, y + .085 - h, Math.min(w, .94 - x), h, { c: `hsl(${P.r() * 360},${50 + P.r() * 35}%,${38 + P.r() * 26}%)`, t: 0, g: .5, h: .25 }); x += w + .006; } }
     P.shade(.03, .28, .94, .34, .75); P.rect(0, .9, 1, .1, { c: '#8f8674', t: 0, g: .85, h: .75 }); P.C.fillStyle = 'rgba(255,235,180,.5)'; P.C.fillRect(.3 * P.S, .3 * P.S, .4 * P.S, .012 * P.S);
   },
-  inRoll(P) { P.base('#d8d0c0', .7, .9, .7); P.rect(.04, .28, .92, .72, { c: '#cfd4d6', t: .8, g: .45, h: .3 }); for (let i = 0; i < 24; i++) { P.rect(.04, .28 + i * .03, .92, .015, { c: '#aab0b3', t: .8, g: .45, h: .5 }); } P.streaks(30, .2, '90,60,30'); },
+  inRoll(P) { P.base('#d8d0c0', .7, .9, .7); P.photo('shutter', 1, .8, .4); P.rect(0, 0, 1, .28, { c: '#d8d0c0', t: .7, g: .9, h: .7 }); for (const x of [0, .96]) P.rect(x, .28, .04, .72, { c: '#d8d0c0', t: .7, g: .9, h: .7 }); P.streaks(30, .2, '90,60,30'); },
   inStrip(P) { P.base('#efeae0', 1, .7, .7); P.rect(0, .24, 1, .5, { c: '#26343c', t: 0, g: .05, h: .25 }); P.shade(0, .24, 1, .12, .5); for (const x of [0, .33, .66]) P.rect(x, .24, .014, .5, { c: '#d3d6d6', t: 0, g: .4, h: .5 }); P.rect(0, .74, 1, .03, { c: '#fff', t: 1, g: .8, h: .95 }); P.streaks(18, .16); },
-  inTerrace(P) { P.base('#d6cdbf', 1, .95); P.noise(130, .05, .13, [60, 55, 48]); for (let i = 0; i < 4; i++) { P.rect(i / 4, 0, .006, 1, { c: '#8b8376', t: 1, g: .95, h: .3 }); P.rect(0, i / 4, 1, .006, { c: '#8b8376', t: 1, g: .95, h: .3 }); } P.noise(50, .08, .04, [40, 38, 34]); P.grain(14); },
+  inTerrace(P) { P.photo('concrete', 1, 1); P.noise(90, .07, .13, [60, 55, 48]); for (let i = 0; i < 4; i++) { P.rect(i / 4, 0, .006, 1, { c: '#8b8376', t: 1, g: .95, h: .3 }); P.rect(0, i / 4, 1, .006, { c: '#8b8376', t: 1, g: .95, h: .3 }); } P.noise(50, .08, .04, [40, 38, 34]); },
   inArch(P) { PAINT.plaster(P); P.arch(.17, .12, .66, .88, { c: '#fffaf0', t: 1, g: .8, h: .8 }); P.arch(.24, .19, .52, .81, { c: '#3a2f2a', t: 0, g: .8, h: .08 }); win(P, .3, .36, .4, .5, { arch: 1, mull: 1, tr: .4, frame: '#7a5336' }); P.rect(0, .02, 1, .05, { c: '#fff', t: 1, g: .8, h: .95 }); P.rect(.2, .86, .6, .14, { c: '#f3ecdc', t: 1, g: .8, h: .7 }); },
   frieze(P) {                                              // painted stucco figures for gopuram tiers
     P.base('#d9c9a4', .2, .8, .3); P.rect(0, .9, 1, .1, { c: '#4a90a4', t: 0, g: .7, h: .9 }); P.rect(0, 0, 1, .07, { c: '#c8553d', t: 0, g: .7, h: 1 }); P.rect(0, .07, 1, .03, { c: '#f0d060', t: 0, g: .6, h: .9 });
     const col = ['#3f8f8a', '#e0a63c', '#c4503c', '#5b8fc9', '#d98a9a', '#7cb06a', '#f1e3c0', '#8a5fa8'];
     for (let i = 0; i < 6; i++) { const x = (i + .5) / 6, c = col[P.r() * 8 | 0], d = col[P.r() * 8 | 0], sk = ['#6fa7c9', '#d9a477', '#8fc08a', '#e6c08e'][P.r() * 4 | 0]; P.rect(x - .078, .14, .018, .76, { c: '#e7d8b2', t: 0, g: .7, h: .75 }); P.rect(x - .06, .14, .12, .76, { c: '#6e5a48', t: 0, g: .9, h: .12 }); P.poly([[x - .045, .88], [x - .028, .52], [x + .028, .52], [x + .045, .88]], { c, t: 0, g: .6, h: .7 }); P.rect(x - .028, .36, .056, .18, { c: sk, t: 0, g: .6, h: .85 }); P.rect(x - .05, .38, .1, .03, { c: sk, t: 0, g: .6, h: .8 }); P.circ(x, .3, .028, { c: sk, t: 0, g: .6, h: .95 }); P.poly([[x - .028, .28], [x, .17], [x + .028, .28]], { c: d, t: 0, g: .4, h: 1 }); P.rect(x - .03, .5, .06, .025, { c: d, t: 0, g: .5, h: .9 }); }
   },
-  wood(P) { P.base('#7a4f30', .3, .6); for (let i = 0; i < 40; i++) { const x = P.r(); P.rect(x, 0, .004 + P.r() * .01, 1, { c: `rgba(40,20,8,${P.r() * .35})` }); } for (let i = 0; i < 5; i++) P.rect(i / 5, 0, .008, 1, { c: '#2a170b', t: 0, g: .8, h: .2 }); },
-  corrugated(P) { P.base('#e4e6e6', 1, .5); for (let i = 0; i < 16; i++) { const g = P.H.createLinearGradient(i / 16 * P.S, 0, (i + 1) / 16 * P.S, 0); g.addColorStop(0, '#222'); g.addColorStop(.5, '#ddd'); g.addColorStop(1, '#222'); P.H.fillStyle = g; P.H.fillRect(i / 16 * P.S, 0, P.S / 16 + 1, P.S); } P.noise(60, .16, .08, [120, 70, 30]); },
+  wood(P) { P.photo('wood', 1, .3); },
+  corrugated(P) { P.photo('corrugated', 1, 1); P.noise(60, .16, .08, [120, 70, 30]); },
   stone(P) { P.base('#eeeeec', 1, .7); P.noise(900, .13, .006, [40, 40, 45], .1); P.noise(500, .15, .005, [255, 255, 255]); P.grain(20); },
   hedge(P) { P.base('#26391b', .25, .9, .1); for (let i = 0; i < 2600; i++) { const l = 14 + P.r() * 26, x = P.r(), y = P.r(), q = .012 + P.r() * .014; P.path(c => c.ellipse(x * P.S, y * P.S, q * P.S, q * .5 * P.S, P.r() * 6, 0, 7), { c: `hsl(${85 + P.r() * 25},${36 + P.r() * 18}%,${l}%)`, h: .2 + P.r() * .8 }); } },
   slats(P) { P.base('#e8e8e6', 1, .5); for (let i = 0; i < 12; i++) P.rect(0, i / 12, 1, .025, { c: '#8a8a88', t: 1, g: .5, h: .2 }); },
 };
 const GROUND = {
-  asphalt(P) { P.base('#8d8a86', 1, .93); P.noise(150, .05, .14, [40, 40, 42]); P.noise(5200, .32, .0035, [35, 35, 38], .3); P.noise(3200, .25, .003, [220, 218, 212], .3); P.C.strokeStyle = 'rgba(30,30,32,.35)'; P.C.lineWidth = 1.2 * P.S / 512; for (let i = 0; i < 4; i++) { P.C.beginPath(); let x = P.r() * P.S, y = P.r() * P.S; P.C.moveTo(x, y); for (let k = 0; k < 14; k++) P.C.lineTo(x += (P.r() - .5) * P.S * .09, y += (P.r() - .3) * P.S * .06); P.C.stroke(); } P.grain(26); },
-  slab(P) {                                                // Berlin pavement: granite-look slabs in a diagonal band
-    P.base('#77746c', 0, .9, .15); const n = 4; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = 172 + P.r() * 26 | 0; P.rect(i / n + .004, j / n + .004, 1 / n - .008, 1 / n - .008, { c: `rgb(${v},${v - 3},${v - 10})`, t: 0, g: .85, h: .6 + P.r() * .1 }); } P.noise(900, .16, .004, [60, 58, 54], .08); P.noise(30, .12, .05, [50, 48, 44]); P.grain(16);
-  },
-  paver(P) { P.base('#7b6d5e', 0, .95, .15); const n = 8; for (let j = 0; j < n; j++) for (let i = -1; i < n; i++) { const red = ((i + j) & 3) === 0, l = 52 + P.r() * 12; P.rect((i + (j & 1) * .5) / n + .004, j / n + .004, 1 / n - .008, 1 / n - .008, { c: red ? `hsl(12,38%,${l - 10}%)` : `hsl(36,14%,${l}%)`, t: 0, g: .9, h: .5 + P.r() * .2 }); } P.noise(90, .18, .07, [90, 70, 50]); P.grain(20); },
-  grass(P) { P.base('#4c6428', .3, .95, .3); P.noise(120, .2, .1, [120, 120, 40]); for (let i = 0; i < 9000; i++) { const x = P.r() * P.S, y = P.r() * P.S, a = P.r() * 6.3, q = P.S * (.008 + P.r() * .014); P.C.strokeStyle = `hsla(${70 + P.r() * 34},${36 + P.r() * 22}%,${18 + P.r() * 28}%,.8)`; P.C.lineWidth = 1.3 * P.S / 512; P.C.beginPath(); P.C.moveTo(x, y); P.C.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); P.C.stroke(); } P.noise(1500, .3, .006, [20, 30, 5], .3); },
-  sand(P) { P.base('#dcc08c', .6, .97); P.noise(260, .1, .06, [150, 110, 60], .1); P.noise(3000, .18, .004, [110, 80, 45], .15); P.grain(22); },
-  dirt(P) { P.base('#a5988a', .6, .97); P.noise(220, .16, .1, [110, 98, 84], .1); P.noise(1500, .4, .005, [90, 75, 60], .3); P.noise(700, .4, .005, [215, 205, 190], .3); P.noise(40, .22, .06, [96, 104, 52]); P.grain(26); },
-  cobble(P) { P.base('#55524c', 0, .95, .05); const n = 12; for (let j = 0; j < n; j++) for (let i = -1; i < n; i++) { const v = 112 + P.r() * 48 | 0; P.path(c => c.roundRect?.((i + (j & 1) * .5 + .06) / n * P.S, (j + .06) / n * P.S, .88 / n * P.S, .88 / n * P.S, .02 * P.S), { c: `rgb(${v},${v - 4},${v - 12})`, t: 0, g: .8, h: .6 + P.r() * .3 }); } P.grain(20); },
-  ballast(P) { P.base('#4c463f', 0, .95, .1); for (let i = 0; i < 2600; i++) { const v = 80 + P.r() * 80 | 0; P.path(c => c.ellipse(P.r() * P.S, P.r() * P.S, .012 * P.S, .008 * P.S, P.r() * 6, 0, 7), { c: `rgb(${v},${v - 8},${v - 18})`, h: P.r() }); } },
+  asphalt(P) { P.photo('asphalt', 1, 1); P.C.strokeStyle = 'rgba(24,24,26,.42)'; for (let i = 0; i < 5; i++) { P.C.lineWidth = (.7 + P.r()) * P.S / 512; P.C.beginPath(); let x = P.r() * P.S, y = P.r() * P.S; P.C.moveTo(x, y); for (let k = 0; k < 22; k++) P.C.lineTo(x += (P.r() - .5) * P.S * .05, y += P.r() * P.S * .03); P.C.stroke(); } },
+  slab(P) { P.photo('slab', 1, 0); }, paver(P) { P.photo('paver', 1, 0); }, grass(P) { P.photo('grass', 2, .3); }, sand(P) { P.photo('sand', 1, .6); }, dirt(P) { P.photo('dirt', 1, .6); }, cobble(P) { P.photo('cobble', 1, 0); }, ballast(P) { P.photo('ballast', 1, 0); },
 };
 
-function bake(set, names, S, strength, tick) {
-  const n = names.length, A = new Uint8Array(S * S * 4 * n), N = new Uint8Array(S * S * 4 * n), P = painter(S);
+function bake(set, names, S, strength, photos) {
+  const n = names.length, A = new Uint8Array(S * S * 4 * n), N = new Uint8Array(S * S * 4 * n), P = painter(S, photos);
   const sm = document.createElement('canvas'); sm.width = sm.height = 32; const sx = sm.getContext('2d'), bl = document.createElement('canvas'); bl.width = bl.height = S; const bx = bl.getContext('2d', { willReadFrequently: true });
   return { step(i) {
     P.seed(i * 977 + 5); P.C.globalAlpha = 1; set[names[i]](P);
-    const c = P.C.getImageData(0, 0, S, S).data, d = P.D.getImageData(0, 0, S, S).data, h = P.H.getImageData(0, 0, S, S).data;
+    const c = P.C.getImageData(0, 0, S, S).data, d = P.D.getImageData(0, 0, S, S).data, h = P.H.getImageData(0, 0, S, S).data, m = P.M.getImageData(0, 0, S, S).data;
     sx.imageSmoothingEnabled = bx.imageSmoothingEnabled = true; sx.drawImage(P.H.canvas, 0, 0, 32, 32); bx.drawImage(sm, 0, 0, S, S); const b = bx.getImageData(0, 0, S, S).data;
     const o = i * S * S * 4, k = strength * S / 512;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const p = (y * S + x) * 4, q = o + ((S - 1 - y) * S + x) * 4, xl = (y * S + ((x + S - 1) % S)) * 4, xr = (y * S + ((x + 1) % S)) * 4, yu = (((y + S - 1) % S) * S + x) * 4, yd = (((y + 1) % S) * S + x) * 4;
       A[q] = c[p]; A[q + 1] = c[p + 1]; A[q + 2] = c[p + 2]; A[q + 3] = d[p];
-      N[q] = Math.max(0, Math.min(255, 128 + (h[xl] - h[xr]) * k)); N[q + 1] = Math.max(0, Math.min(255, 128 + (h[yd] - h[yu]) * k)); N[q + 2] = d[p + 1]; N[q + 3] = Math.max(90, Math.min(255, 255 - (b[p] - h[p]) * .75));
+      const ph = d[p + 2] > 128 ? 1 : 0; N[q] = Math.max(0, Math.min(255, 128 + (h[xl] - h[xr]) * k + ph * (m[p] - 128))); N[q + 1] = Math.max(0, Math.min(255, 128 + (h[yd] - h[yu]) * k + ph * (m[p + 1] - 128))); N[q + 2] = d[p + 1]; N[q + 3] = Math.max(90, Math.min(255, 255 - (b[p] - h[p]) * .75));
     }
   }, done(aniso) {
     return [A, N].map((D, e) => { const t = new THREE.DataArrayTexture(D, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (!e) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
@@ -207,8 +209,8 @@ function arrayMaterial(tex, ground, high) {
 }
 
 export async function makeMaterials(q, tick) {
-  const S = q.tex, wn = Object.keys(L), gn = Object.keys(G), pause = () => new Promise(r => setTimeout(r));
-  const w = bake(PAINT, wn, S, 1.1), g = bake(GROUND, gn, S, .8), n = wn.length + gn.length;
+  const S = q.tex, photos = await loadPhotos(), wn = Object.keys(L), gn = Object.keys(G), pause = () => new Promise(r => setTimeout(r));
+  const w = bake(PAINT, wn, S, 1.1, photos), g = bake(GROUND, gn, Math.min(1024, S * 2), .8, photos), n = wn.length + gn.length;
   for (let i = 0; i < n; i++) { i < wn.length ? w.step(i) : g.step(i - wn.length); if (i % 3 === 2) { tick(i / n); await pause(); } }
   const wall = arrayMaterial(w.done(q.aniso), false, q.high), ground = arrayMaterial(g.done(q.aniso), true, q.high);
   const sign = new THREE.MeshStandardMaterial({ map: signAtlas(q.tex > 256), roughness: .5, emissive: 0xffffff, emissiveIntensity: 0 }); sign.emissiveMap = sign.map;
