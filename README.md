@@ -14,10 +14,12 @@ Add `?q=low`, `?q=mid` or `?q=high` to choose the graphics level. `#berlin` open
 | --- | --- |
 | `js/main.js` | Start-up, light, menu, jobs, controls, frame loop |
 | `js/world.js`, `js/tile-worker.js` | Streams 256 m map tiles and turns them into buildings, roads and trees |
-| `js/landmarks.js`, `js/models.js` | Hand-made landmarks, vehicles, people, trees |
-| `js/materials.js` | Façade and ground textures, painted at start-up |
+| `js/landmarks.js`, `js/models.js` | Hand-made landmarks, trains, palms, street furniture |
+| `js/people.js`, `js/vehicles.js`, `js/trees.js`, `js/sky.js` | Load and draw the detailed models and skies in `assets/` |
+| `js/materials.js` | Façade and ground textures: photographs from `assets/surfaces/` with windows and trim painted on top |
 | `js/traffic.js`, `js/rider.js` | Traffic, pedestrians, bicycle and camera |
 | `js/missions.js` | Delivery jobs: edit this to add your own |
+| `assets/` | People, vehicles, trees, skies, surfaces (sources in `credits.txt`) |
 | `map/` | Map data per city |
 | `tools/` | Script that builds `map/` from Overture Maps |
 

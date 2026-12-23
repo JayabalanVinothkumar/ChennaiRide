@@ -17,17 +17,17 @@ function material(map, hubs) {
   m.onBeforeCompile = s => {
     s.uniforms.hub = { value: hubs }; s.uniforms.pic = { value: pic }; s.uniforms.uNight = U.night;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 tone, aux; attribute float mapped, roll; uniform vec3 hub[4]; varying vec4 vTone; varying vec3 vAux; varying vec3 vPic;
+      attribute vec4 tone, aux; attribute float mapped, roll; uniform vec3 hub[4]; varying vec4 vTone; varying vec3 vAux; varying vec3 vPic; varying float vRim;
       void spin(inout vec2 p, float w){ if (w < .5) return; vec3 h = hub[int(w - .5)]; float a = -roll/max(.1, h.z), c = cos(a), s = sin(a); p = vec2(p.x*c - p.y*s, p.x*s + p.y*c); }`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz; spin(objectNormal.xy, aux.w);')
       .replace('#include <begin_vertex>', `vec3 transformed = position; if (aux.w > .5) { vec2 h = hub[int(aux.w - .5)].xy; transformed.xy -= h; spin(transformed.xy, aux.w); transformed.xy += h; }
-        vTone = vec4(pow(tone.rgb, vec3(2.2)), tone.a); vAux = aux.xyz/255.; vPic = vec3(uv, mapped);
+        vTone = vec4(pow(tone.rgb, vec3(2.2)), tone.a); vAux = aux.xyz/255.; vRim = step(.5, aux.w)*step(vTone.a, .5); vPic = vec3(uv, mapped);
         #ifdef USE_INSTANCING_COLOR
         vTone.rgb *= mix(vec3(1.), instanceColor.rgb, vTone.a);
         #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTone; varying vec3 vAux, vPic; uniform sampler2D pic; uniform float uNight;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = vTone.rgb; vec3 px = texture2D(pic, vPic.xy).rgb; if (vPic.z > .5) diffuseColor.rgb *= px;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAux.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAux.y;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTone; varying vec3 vAux, vPic; varying float vRim; uniform sampler2D pic; uniform float uNight;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = vTone.rgb; vec3 px = texture2D(pic, vPic.xy).rgb; if (vPic.z > .5) diffuseColor.rgb *= px; float rim = step(.5, vRim)*smoothstep(.25, .5, dot(diffuseColor.rgb, vec3(.333))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5,.51,.53), rim);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vAux.x, .34, rim);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(vAux.y, .8, rim);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vAux.z * mix(.1, 3., uNight);');
   };
   m.customProgramCacheKey = () => 'vehicle'; return m;

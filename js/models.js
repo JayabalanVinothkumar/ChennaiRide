@@ -27,31 +27,27 @@ export class MB {
 }
 
 // ------------------------------------------------------------------ materials
-export function propMaterial(kind = '') {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: kind === 'human' ? THREE.DoubleSide : THREE.FrontSide });
+export function propMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.FrontSide });
   m.onBeforeCompile = s => {
     s.uniforms.uNight = U.night; s.uniforms.uTime = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; varying vec3 vAux; uniform float uTime; ${kind === 'human' ? 'attribute vec4 gait; attribute vec3 tint2;' : ''}`)
+      attribute vec4 aux; varying vec3 vAux; uniform float uTime; `)
       .replace('#include <color_vertex>', `vAux = aux.xyz; vColor = vec4(1.); 
         #ifdef USE_COLOR
         vColor.rgb = color;
         #endif
         #ifdef USE_INSTANCING_COLOR
-        vColor.rgb = mix(vColor.rgb, ${kind === 'human' ? 'aux.w > 4.5 ? tint2 * color : ' : ''}instanceColor.rgb * color, aux.x);
+        vColor.rgb = mix(vColor.rgb, instanceColor.rgb * color, aux.x);
         #endif`)
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        ${kind === 'human' ? `float ph = uTime*gait.x + gait.y, sw = gait.z, id = mod(aux.w,5.), hipy = .9; float an = 0.; vec2 pv = vec2(0.);
-          if (id>.5 && id<2.5) { an = sin(ph + (id>1.5?3.1416:0.))*sw; pv = vec2(hipy, 0.); } if (id>2.5) { an = -sin(ph + (id>3.5?3.1416:0.))*sw*.85; pv = vec2(1.36, 0.); }
-          float ca = cos(an), sa = sin(an); objectNormal.yz = vec2(objectNormal.y*ca - objectNormal.z*sa, objectNormal.y*sa + objectNormal.z*ca);` : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        ${kind === 'human' ? `{ vec2 q = transformed.yz - pv; if (id<2.5 && id>.5 && q.x < -.42) { float kn = max(0., -sin(ph + (id>1.5?3.1416:0.) + .9))*sw*1.3; vec2 k = q - vec2(-.42,0.); q = vec2(-.42,0.) + vec2(k.x*cos(kn)+k.y*sin(kn), k.y*cos(kn)+k.x*sin(kn)); } transformed.yz = pv + vec2(q.x*ca - q.y*sa, q.x*sa + q.y*ca); transformed.y += abs(sin(ph))*.03*sw; }` : ''}`);
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAux; uniform float uNight;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAux.y;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAux.y < .3 && vAux.y > .22 ? .75 : 0.;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vAux.z * mix(.12, 3.2, uNight);');
   };
-  m.customProgramCacheKey = () => 'prop' + kind; return m;
+  m.customProgramCacheKey = () => 'prop'; return m;
 }
 
 // ------------------------------------------------------------------ cars

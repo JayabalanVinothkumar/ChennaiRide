@@ -117,6 +117,7 @@ const PAINT = {
   hedge(P) { P.base('#26391b', .25, .9, .1); for (let i = 0; i < 2600; i++) { const l = 14 + P.r() * 26, x = P.r(), y = P.r(), q = .012 + P.r() * .014; P.path(c => c.ellipse(x * P.S, y * P.S, q * P.S, q * .5 * P.S, P.r() * 6, 0, 7), { c: `hsl(${85 + P.r() * 25},${36 + P.r() * 18}%,${l}%)`, h: .2 + P.r() * .8 }); } },
   slats(P) { P.base('#e8e8e6', 1, .5); for (let i = 0; i < 12; i++) P.rect(0, i / 12, 1, .025, { c: '#8a8a88', t: 1, g: .5, h: .2 }); },
 };
+PAINT.deck = P => GROUND.asphalt(P);
 const GROUND = {
   asphalt(P) { P.photo('asphalt', 1, 1); P.C.strokeStyle = 'rgba(24,24,26,.42)'; for (let i = 0; i < 5; i++) { P.C.lineWidth = (.7 + P.r()) * P.S / 512; P.C.beginPath(); let x = P.r() * P.S, y = P.r() * P.S; P.C.moveTo(x, y); for (let k = 0; k < 22; k++) P.C.lineTo(x += (P.r() - .5) * P.S * .05, y += P.r() * P.S * .03); P.C.stroke(); } },
   slab(P) { P.photo('slab', 1, 0); }, paver(P) { P.photo('paver', 1, 0); }, grass(P) { P.photo('grass', 2, .3); }, sand(P) { P.photo('sand', 1, .6); }, dirt(P) { P.photo('dirt', 1, .6); }, cobble(P) { P.photo('cobble', 1, 0); }, ballast(P) { P.photo('ballast', 1, 0); },
@@ -189,8 +190,10 @@ function arrayMaterial(tex, ground, high) {
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(nrm.b, .04, 1.);
         ${ground ? 'roughnessFactor = mix(roughnessFactor, .55, step(ly,.5)*.35);' : ''}`)
       .replace('#include <normal_fragment_maps>', `{ float fade = 1. - smoothstep(${ground ? '18.,70.' : '60.,220.'}, length(vViewPosition)); normal = bump(normal, -vViewPosition, vST, (nrm.rg*2.-1.), ${ground ? '.7' : '1.1'}*fade); }`)
+      .replace('#include <lights_physical_fragment>', ground ? '#include <lights_physical_fragment>' : '#include <lights_physical_fragment>\nmaterial.specularColor = mix(material.specularColor, vec3(.2), glass); material.specularColorBlended = mix(material.specularColorBlended, vec3(.2), glass);')
       .replace('#include <emissivemap_fragment>', ground ? '' : `
         float glass = 1. - smoothstep(.10,.16, nrm.b);
+        if (glass > .01) { vec2 pane = floor(vST*vec2(4., 3.)) + floor(vWP.xz*.05)*7.; normal = normalize(normal + (viewMatrix*vec4(h21(pane) - .5, (h21(pane + 3.7) - .5)*1.4 + .02*sin(vST.y*40. + pane.x), h21(pane + 9.1) - .5, 0.)).xyz*.05*glass); }
         if (glass > .01) {
           vec2 cell = floor(vST); float rid = h21(cell + floor(vWP.xz*.05)*7.); float camd = length(vViewPosition);
           vec3 Vw = normalize(vWP - cameraPosition); vec3 Nw = normalize(cross(dFdx(vWP), dFdy(vWP))); vec3 Tw = normalize(cross(vec3(0,1,0), Nw));
@@ -208,13 +211,26 @@ function arrayMaterial(tex, ground, high) {
   m.customProgramCacheKey = () => (ground ? 'g' : 'w') + high; return m;
 }
 
+// road paint: worn through to the asphalt, with grain
+export function wornPaint(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; float ph(vec2 p){ p=mod(p, 251.); vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      float pn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float near = 1. - smoothstep(12., 45., length(vViewPosition)), g = mix(.5, pn(vWP.xz*85.), near), b = pn(vWP.xz*.7)*.6 + pn(vWP.xz*3.1)*.4, w = smoothstep(.62, .95, b*.75 + g*.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb*(.72 + .22*b + .14*g), vec3(.1,.1,.102), w*.8); }`);
+  }; m.customProgramCacheKey = () => 'paint'; return m;
+}
+
 export async function makeMaterials(q, tick) {
   const S = q.tex, photos = await loadPhotos(), wn = Object.keys(L), gn = Object.keys(G), pause = () => new Promise(r => setTimeout(r));
   const w = bake(PAINT, wn, S, 1.1, photos), g = bake(GROUND, gn, Math.min(1024, S * 2), .8, photos), n = wn.length + gn.length;
   for (let i = 0; i < n; i++) { i < wn.length ? w.step(i) : g.step(i - wn.length); if (i % 3 === 2) { tick(i / n); await pause(); } }
   const wall = arrayMaterial(w.done(q.aniso), false, q.high), ground = arrayMaterial(g.done(q.aniso), true, q.high);
   const sign = new THREE.MeshStandardMaterial({ map: signAtlas(q.tex > 256), roughness: .5, emissive: 0xffffff, emissiveIntensity: 0 }); sign.emissiveMap = sign.map;
-  const mark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const mark = wornPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   const water = new THREE.MeshStandardMaterial({ color: 0x24403f, roughness: .08, metalness: 0, envMapIntensity: 1.2 });
   water.onBeforeCompile = s => {
     s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');

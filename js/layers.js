@@ -3,7 +3,7 @@ export const L = Object.fromEntries([
   'stucco', 'altPediment', 'altLintel', 'altArch', 'altDoor', 'altGround', 'altEntry', 'mod60', 'shopGlass', 'curtain',
   'brick', 'brickGothic', 'tiles', 'bitumen',
   'plaster', 'inWindow', 'inShutter', 'inBalcony', 'inGround', 'inShop', 'inRoll', 'inStrip', 'inTerrace', 'inArch',
-  'frieze', 'wood', 'corrugated', 'stone', 'hedge', 'slats',
+  'frieze', 'wood', 'corrugated', 'stone', 'hedge', 'slats', 'deck',
 ].map((k, i) => [k, i]));
 
 // Ground texture array

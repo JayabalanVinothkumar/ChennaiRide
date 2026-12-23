@@ -31,9 +31,9 @@ let lampT = 0; function lampLight(P) {   // the street lamps nearest to the ride
   if (TOD[tod].night < 1 || lampT-- > 0) return; lampT = 12; const near = [], fx = P.x + Math.cos(P.a) * 14, fz = P.z - Math.sin(P.a) * 14; for (const t of game.world.tiles.values()) for (const k in t.it || {}) if (k.startsWith('lamp')) for (const o of t.it[k]) { const d = Math.hypot(o[0] - fx, o[1] - fz); if (d < 80) near.push([d, o]); } near.sort((a, b) => a[0] - b[0]); lamps.forEach((l, i) => { const n = near[i]; l.intensity = n ? 95 : 0; if (n) l.position.set(n[1][0], 6.2, n[1][1]); });
 }
 const TOD = [ // sky photo, its strength, colour strength and tint, sun elevation and azimuth, sun colour and power, sky light, exposure, haze, sun haze, haze density, night
-  { n: ['Day', 'பகல்', 'Tag'], sky: 'day', g: 1.05, sat: .85, tint: '#ffffff', el: 47, az: 128, c: '#ffeccf', p: 5.2, e: 1.15, ex: 1.18, fog: '#a9b6c2', sf: '#d8cdb8', d: .0008, night: 0 },
-  { n: ['Golden hour', 'மாலை', 'Abendsonne'], sky: 'evening', g: .9, sat: .9, tint: '#fff0e2', el: 14, az: 255, c: '#ffae62', p: 6, e: 1.25, ex: 1.5, fog: '#a8a098', sf: '#e0a868', d: .0012, night: .25 },
-  { n: ['Night', 'இரவு', 'Nacht'], sky: 'day', g: .035, sat: .7, tint: '#9db4e8', el: 28, az: 210, c: '#8fa8e0', p: 1.5, e: 1.2, ex: 1.5, fog: '#0f1626', sf: '#1b2338', d: .0016, night: 1 },
+  { n: ['Day', 'பகல்', 'Tag'], sky: 'day', g: 1.05, sat: .85, tint: '#ffffff', el: 47, az: 128, c: '#ffeccf', p: 5.2, e: 1.2, ex: 1.42, fog: '#a9b6c2', sf: '#d8cdb8', d: .0008, night: 0 },
+  { n: ['Golden hour', 'மாலை', 'Abendsonne'], sky: 'evening', g: .9, sat: .9, tint: '#fff0e2', el: 14, az: 255, c: '#ffae62', p: 6, e: 1.3, ex: 1.75, fog: '#a8a098', sf: '#e0a868', d: .0012, night: .25 },
+  { n: ['Night', 'இரவு', 'Nacht'], sky: 'day', g: .035, sat: .7, tint: '#9db4e8', el: 28, az: 210, c: '#8fa8e0', p: 1.7, e: 1.6, ex: 1.75, fog: '#0f1626', sf: '#1b2338', d: .0016, night: 1 },
 ];
 function setTime(i) {
   tod = (i + TOD.length) % TOD.length; const t = TOD[tod], u = sky.material.uniforms, night = t.night === 1, v = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.el), THREE.MathUtils.degToRad(180 - t.az)), at = tod; u.sun.value.copy(v); u.gain.value = t.g; u.tint.value.set(t.tint);
