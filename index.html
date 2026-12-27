@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Chennai Berlin Ride</title>
 <meta name="description" content="Cycle deliveries through a 3D Chennai, from Central and the Marina to Mylapore and Saidapet, and through Berlin Steglitz around Lepsiusstraße.">
-<meta name="theme-color" content="#17150f">
+<meta name="theme-color" content="#0b3b2a">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,36 +13,55 @@
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
-<body class="title">
+<body class="title loading chennai">
 <canvas id="view" aria-label="3D view of the city"></canvas>
+<svg id="iris" aria-hidden="true"><path fill-rule="evenodd" d="M0 0H9999V9999H0Z"/></svg>
 
 <main id="menu">
-  <h1>Chennai <span>Berlin</span> Ride</h1>
-  <p class="lead">One bicycle, two cities, real streets. Deliver on time, keep off the bumpers.</p>
-  <div id="cities" role="tablist" aria-label="City">
-    <button role="tab" data-city="chennai"><b lang="ta">சென்னை</b><span>Central, Marina, Mylapore, Saidapet</span></button>
-    <button role="tab" data-city="berlin"><b lang="de">Steglitz</b><span>Lepsiusstraße, Schloßstraße, Berlin</span></button>
+  <header>
+    <h1>Chennai Berlin Ride</h1>
+    <div id="cities" class="seg" role="radiogroup" aria-label="City">
+      <button role="radio" data-v="chennai" lang="ta" aria-label="Chennai">சென்னை</button>
+      <button role="radio" data-v="berlin" lang="de">Steglitz</button>
+    </div>
+    <button id="settings" class="round" aria-label="Settings"></button>
+  </header>
+  <section id="hero" aria-live="polite">
+    <h2 id="native"></h2>
+    <p id="title"></p>
+    <p id="text"></p>
+    <ul id="meta"></ul>
+  </section>
+  <div id="go">
+    <button id="start" class="cta"></button>
+    <button id="more" class="quiet"></button>
+    <div id="level" class="seg" role="radiogroup" aria-label="Difficulty"></div>
   </div>
-  <div id="jobs"></div>
-  <div class="row">
-    <div id="level" role="radiogroup" aria-label="Difficulty"></div>
-    <button id="free" class="main">Free ride</button>
-  </div>
+  <div id="jobs" role="group" aria-label="Deliveries"></div>
 </main>
 
-<div id="load" role="status"><div><b id="loadt">Building the city</b><i><u id="bar"></u></i></div></div>
-
 <section id="hud" aria-label="Ride display">
-  <div id="street" aria-live="off"><b></b><span></span></div>
-  <div id="corner"><canvas id="mini" aria-label="Map"></canvas><button id="bplaces">Places</button><button id="bmenu">Menu</button></div>
-  <div id="job"><div id="time"></div><div id="hearts"></div><div id="goal"></div></div>
-  <div id="speed"><b>0</b><span>km/h</span></div>
-  <div id="keys"><p><kbd>W</kbd><kbd>↑</kbd> pedal <kbd>A</kbd><kbd>D</kbd> steer <kbd>S</kbd> brake <kbd>Shift</kbd> sprint</p><p><kbd>Space</kbd> hop <kbd>B</kbd> bell <kbd>V</kbd> camera <kbd>N</kbd> time of day <kbd>R</kbd> back to road <kbd>M</kbd> places <kbd>H</kbd> hide</p></div>
-  <div id="toast" role="status"></div>
-  <div id="touch"><button data-t="bell" aria-label="Bell">Bell</button><button data-t="view" aria-label="Camera">View</button><button data-t="hop" aria-label="Hop">Hop</button></div>
+  <div id="street"><b></b><span></span></div>
+  <div id="job">
+    <div id="pill"><div id="item"></div><div id="leg"><b id="goal"></b><svg id="wave" aria-hidden="true"><path class="track"/><path class="done"/></svg><span id="dist"></span></div><div id="clock"><b id="time"></b><span id="hearts" role="img"></span></div><div id="gains" aria-hidden="true"></div></div>
+    <div id="turn"><i></i><b></b><span></span></div>
+  </div>
+  <div id="corner"><button id="bmap" aria-label="Places"><canvas id="mini"></canvas></button><button id="bplaces" class="round" aria-label="Places"></button><button id="bpause" class="round" aria-label="Pause"></button></div>
+  <div id="speed"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="rail" pathLength="100" d="M24.600 95.400A50 50 0 1 1 95.400 95.400"/><path class="fast" pathLength="100" d="M24.600 95.400A50 50 0 1 1 95.400 95.400"/><path class="val" pathLength="100" d="M24.600 95.400A50 50 0 1 1 95.400 95.400"/></svg><b>0</b><span>km/h</span></div>
+  <div id="coach" hidden><i></i><p></p><button aria-label="Skip the hints"></button></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="touch"><button data-t="sprint" aria-label="Hold to sprint"></button><button data-t="hop" aria-label="Hop"></button><button data-t="bell" aria-label="Bell"></button><button data-t="view" aria-label="Camera"></button></div>
+  <div id="count" aria-live="assertive"></div>
 </section>
-<aside id="places" hidden aria-label="Places"><h2>Jump to a place</h2><div></div></aside>
-<section id="end" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><div id="st"></div><div class="row"><button id="again" class="main">Ride again</button><button id="tomenu">All jobs</button></div></div></section>
+
+<div id="load" role="status"><div id="loadart"></div><b id="loadt">Building Chennai</b><svg id="loadbar" viewBox="0 0 240 16" aria-hidden="true"><path class="track"/><path class="done"/></svg></div>
+<div id="snack" role="status"></div>
+
+<dialog id="route" class="sheet" aria-labelledby="route-h"></dialog>
+<dialog id="places" class="sheet" aria-labelledby="places-h"></dialog>
+<dialog id="panel" class="sheet" aria-labelledby="panel-h"></dialog>
+<dialog id="end" class="sheet mid" aria-labelledby="end-h"></dialog>
+
 <footer id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps, Google Open Buildings. <a href="credits.txt" target="_blank">Credits and model authors</a></footer>
 <script type="module" src="js/main.js"></script>
 </body>

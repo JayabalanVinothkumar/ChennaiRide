@@ -1,4 +1,4 @@
-// Delivery jobs per city: [id, native title, title, text, item, start place, stops]
+// Delivery jobs per city: [id, native title, title, text, item, start place, stops]. The picture for an id is in art.js.
 export const JOBS = {
   chennai: [
     ['idli', 'சூடான இட்லி', 'Hot idli for the platform', 'A night-train crew is waiting for breakfast. The train leaves on time, with or without it.', 'Idli', 'ripon', ['victoria', 'central']],
@@ -14,6 +14,11 @@ export const JOBS = {
     ['orchidee', 'Eine Orchidee', 'An orchid from the glasshouse', 'From the Botanischer Garten to the villa and on to Lepsiusstraße. No sudden braking.', 'Orchidee', 'tropen', ['villa', 'lep']],
     ['noten', 'Noten für die Orgel', 'Music for two organs', 'The organist forgot the score, twice.', 'Noten', 'lep', ['matth', 'rosen']],
   ],
+};
+// The last card on the home screen: no parcel, no clock
+export const FREE = {
+  chennai: ['free', 'சும்மா ஒரு சுற்று', 'Just ride', 'No parcel and no clock. Look around, and collect the places you pass.', '', 'kapali', []],
+  berlin: ['free', 'Einfach losfahren', 'Just ride', 'No parcel and no clock. Look around, and collect the places you pass.', '', 'lep', []],
 };
 export const LEVEL = { easy: { hearts: 5, time: 1.75, name: ['எளிது', 'Leicht', 'Easy'] }, medium: { hearts: 3, time: 1.3, name: ['நடுத்தரம்', 'Mittel', 'Medium'] }, hard: { hearts: 2, time: 1.03, name: ['கடினம்', 'Schwer', 'Hard'] } };
 const K = 'cityride.stars';
