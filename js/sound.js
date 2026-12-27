@@ -12,5 +12,6 @@ export class Sound {
   good() { [659, 784, 988, 1319].forEach((f, i) => this.tone(f, .35, .16, 'triangle', i * .09)); }
   pick() { this.tone(880, .12, .14, 'triangle'); this.tone(1320, .2, .14, 'triangle', .07); }
   bad() { [392, 330, 262].forEach((f, i) => this.tone(f, .4, .16, 'triangle', i * .16)); }
+  quiet() { if (this.c) for (const [, g] of [this.wind, this.tyre, this.hum]) g.gain.setTargetAtTime(0, this.c.currentTime, .15); }
   ride(v, go, dt) { if (!this.c) return; const t = this.c.currentTime, on = this.on ? 1 : 0; this.wind[1].gain.setTargetAtTime(on * v * v * .0035, t, .2); this.wind[0].frequency.setTargetAtTime(350 + v * 70, t, .2); this.tyre[1].gain.setTargetAtTime(on * v * .006, t, .2); this.hum[1].gain.setTargetAtTime(on * (this.IN ? .22 : .11), t, .5); if (!go && v > 1) { this.tick += v * dt * 2.2; if (this.tick > 1) { this.tick = 0; this.tone(3100, .018, .03, 'square'); } } if (on && Math.random() < dt * (this.IN ? .12 : .16)) this.IN ? this.tone(560 + Math.random() * 60, .14, .018, 'square') : [0, .12, .22].forEach(d => this.tone(3200 + Math.random() * 900, .09, .018, 'sine', d, 2600)); }
 }
