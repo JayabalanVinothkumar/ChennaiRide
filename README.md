@@ -21,6 +21,9 @@ Add `?q=low`, `?q=mid` or `?q=high` to choose the graphics level, or pick it in 
 | `js/people.js`, `js/vehicles.js`, `js/trees.js`, `js/sky.js` | Load and draw the detailed models and skies in `assets/` |
 | `js/materials.js` | Façade and ground textures: photographs from `assets/surfaces/` with windows and trim painted on top |
 | `js/traffic.js`, `js/rider.js` | Traffic, pedestrians, bicycle and camera |
+| `js/greens.js` | Grass, fallen leaves, pebbles and paper scraps on the ground near the rider |
+| `js/nightlight.js` | Street lamp pools, headlight beams and the bicycle lamp at night |
+| `js/post.js` | Lens stage: contact shadows, wet street mirror, sun shafts, haze, bloom, tone curve |
 | `js/missions.js` | Delivery jobs: edit this to add your own, with a picture in `js/art.js` |
 | `assets/` | People, vehicles, trees, skies, surfaces (sources in `credits.txt`) |
 | `map/` | Map data per city |

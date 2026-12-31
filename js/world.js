@@ -1,6 +1,7 @@
 // Streams the city around the rider and answers questions about it: road, height, walls, water.
 import * as THREE from 'three';
 import { Signs } from './signs.js';
+import { Greens } from './greens.js';
 import { L, G, T, rng } from './layers.js';
 import { LB } from './buf.js';
 import { buildLandmarks } from './landmarks.js';
@@ -26,7 +27,7 @@ export class World {
     this.workers = Array.from({ length: q.workers }, () => { const w = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module' }); w.busy = 0; w.onmessage = e => { w.busy--; this.built(e.data); }; w.onerror = e => console.error('worker', e.message); return w; });
     this.graph(); this.decks(); this.pools(); this.ground0();
     for (const [k, g] of buildLandmarks(ix.lm, (k, l) => this.face(k, l))) { const m = new THREE.Mesh(g, mats.wall); m.castShadow = m.receiveShadow = true; m.name = k; this.root.add(m); this.block(ix.lm[k], k); }
-    this.signs = new Signs(this);
+    this.signs = new Signs(this); this.greens = new Greens(this, q);
   }
   dispose() { this.workers.forEach(w => w.terminate()); this.root.traverse(o => { if (o.geometry && !o.keep) o.geometry.dispose(); }); this.root.removeFromParent(); this.dead = 1; }
 
@@ -131,7 +132,7 @@ export class World {
     for (const t of todo) { if (!t.data) { if (!t.load && this.loads < 8) { t.load = 1; this.loads++; fetch(`map/${this.city}/${t.k}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { t.data = d; this.prep(t); this.dirty = 1; }).catch(() => { t.load = 0; t.fail = (t.fail || 0) + 1; if (t.fail > 3) { t.data = { b: [] }; } }).finally(() => this.loads--); } continue; } const w = free.shift(); if (!w) break; const id = ++this.id; t.job = id; t.jl = t.want; this.jobs.set(id, t); w.busy++; w.postMessage({ id, city: this.city, i: t.i, j: t.j, data: t.data, lod: t.want }); }
   }
   prep(t) {
-    const d = t.data, ox = t.i * T, oz = t.j * T, I = t.it = {}, add = (k, ...v) => (I[k] ||= []).push(v), r = rng(t.i * 131 + t.j); t.s = polyList(d.s); t.w = polyList(d.w); t.r = polyList(d.r);
+    const d = t.data, ox = t.i * T, oz = t.j * T, I = t.it = {}, add = (k, ...v) => (I[k] ||= []).push(v), r = rng(t.i * 131 + t.j); t.s = polyList(d.s); t.w = polyList(d.w); t.r = polyList(d.r); t.lawn = polyList([...d.g || [], ...d.g2 || [], ...this.IN ? [] : d.b0 || []]).map(p => { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (let i = 0; i < p[0].length; i += 2) { a = Math.min(a, p[0][i]); c = Math.max(c, p[0][i]); b = Math.min(b, p[0][i + 1]); e = Math.max(e, p[0][i + 1]); } return { p, a, b, c, e }; });
     const blocks = (x, z, r, w) => { const n = this.nearest(x, z, 12, e => e.c > 0 && e.c < 11); return n && n.d - r + Math.min(n.e.w, 9) / 2 * w < (w ? 3.1 : n.e.w / 2 - .5); };   // never leave the lane impassable
     const tk = this.IN ? ['rain', 'neem', 'palm'] : ['linden', 'plane', 'conifer'];
     for (const [x, z, k, h] of d.t || []) if (!blocks(ox + x / 10, oz + z / 10, .3, 0)) add('tree:' + tk[k], ox + x / 10, oz + z / 10, r() * 6.28, h / 10);
@@ -143,7 +144,7 @@ export class World {
   built(r) {
     const t = this.jobs.get(r.id); this.jobs.delete(r.id); if (!t || this.dead) return; t.job = 0; if (r.error) { console.error(t.k, r.error); t.lod = t.want; return; } if (!this.tiles.has(t.k)) return;
     const g = new THREE.Group(); g.position.set(t.i * T, 0, t.j * T); const mk = (d, m, shadow, basic) => { if (!d) return; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(d.n, 4, true)); G.setAttribute('uv', new THREE.BufferAttribute(d.u, 2)); if (!basic) { G.setAttribute('color', new THREE.BufferAttribute(d.c, 4, true)); G.setAttribute('lay', new THREE.BufferAttribute(d.l, 1)); } G.setIndex(new THREE.BufferAttribute(d.i, 1)); G.computeBoundingSphere(); const o = new THREE.Mesh(G, m); o.castShadow = shadow; o.receiveShadow = true; g.add(o); };
-    mk(r.wall, this.mats.wall, true); mk(r.sign, this.mats.sign, false, 1); mk(r.ground, this.mats.ground, false); mk(r.mark, this.mats.mark, false); mk(r.water, this.mats.water, false, 1);
+    mk(r.wall, this.mats.wall, true); mk(r.sign, this.mats.sign, false, 1); mk(r.ground, this.mats.ground, false); mk(r.verge, this.mats.verge, false); mk(r.mark, this.mats.mark, false); mk(r.water, this.mats.water, false, 1);
     t.g?.children.forEach(o => o.geometry.dispose()); t.g?.removeFromParent(); t.g = g; this.root.add(g); t.lod = t.jl; t.edges = r.edges; t.cells = new Map(); const e = r.edges; for (let k = 0; k < e.length; k += 4) for (let i = Math.min(e[k], e[k + 2]) >> 4; i <= Math.max(e[k], e[k + 2]) >> 4; i++) for (let j = Math.min(e[k + 1], e[k + 3]) >> 4; j <= Math.max(e[k + 1], e[k + 3]) >> 4; j++) { const kk = i * 65536 + j; let c = t.cells.get(kk); c || t.cells.set(kk, c = []); c.push(k); }
     this.feed();
   }
@@ -169,6 +170,7 @@ export class World {
   }
 
   // ---------------------------------------------------------------- questions
+  lawn(t, x, z) { const X = x - t.i * T, Z = z - t.j * T; return !!t.lawn?.some(o => X > o.a && X < o.c && Z > o.b && Z < o.e && inPoly(o.p, X, Z)); }
   tileAt(x, z) { return this.tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T)); }
   surface(x, z) { const t = this.tileAt(x, z); if (!t?.r) return 'x'; const X = x - t.i * T, Z = z - t.j * T; for (const p of t.r) if (inPoly(p, X, Z)) return 'road'; for (const p of t.s) if (inPoly(p, X, Z)) return 'walk'; for (const p of t.w) if (inPoly(p, X, Z)) return 'water'; return 'land'; }
   // pushes a circle out of walls and solid objects, returns the push normal

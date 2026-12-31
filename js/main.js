@@ -9,6 +9,7 @@ import { loadCast } from './people.js';
 import { loadFleet } from './vehicles.js';
 import { loadTrees } from './trees.js';
 import { Post } from './post.js';
+import { NightLight } from './nightlight.js';
 import { MiniMap } from './minimap.js';
 import { Sound } from './sound.js';
 import { JOBS, FREE, LEVEL, saveStars } from './missions.js';
@@ -17,31 +18,34 @@ import { calm } from './motion.js';
 
 const $ = s => document.querySelector(s), B = document.body, qs = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches; if (touch) B.classList.add('touch');
 const TIERS = {
-  low: { tex: 256, aniso: 4, radius: 3, near: .75, msaa: 2, ao: 0, bloom: 0, shadow: 1536, trees: 110, treeNear: 45, treeFar: 330, cars: 20, people: 26, px: 1.25, workers: 2 },
-  mid: { tex: 512, aniso: 8, radius: 4, near: .95, msaa: 4, ao: 0, bloom: 1, shadow: 2048, trees: 220, treeNear: 75, treeFar: 560, cars: 32, people: 44, px: 1.4, workers: 3 },
-  high: { tex: 512, aniso: 8, radius: 5, near: 1.25, msaa: 4, ao: 1, bloom: 1, shadow: 4096, trees: 420, treeNear: 115, treeFar: 850, cars: 46, people: 66, px: 1.6, workers: 3 },
+  low: { tex: 256, aniso: 4, radius: 3, near: .75, msaa: 2, ao: 0, bloom: 0, rays: 0, relief: 0, grass: 0, sharp: .25, shadow: 1536, trees: 110, treeNear: 45, treeFar: 330, cars: 20, people: 26, px: 1.25, workers: 2 },
+  mid: { tex: 512, aniso: 8, radius: 4, near: .95, msaa: 4, ao: 1, bloom: 1, rays: 1, relief: 1, grass: 11, sharp: .35, shadow: 2048, trees: 220, treeNear: 75, treeFar: 560, cars: 32, people: 44, px: 1.4, workers: 3 },
+  high: { tex: 512, aniso: 16, radius: 5, near: 1.25, msaa: 4, ao: 1, bloom: 1, rays: 1, relief: 1, grass: 17, sharp: .35, shadow: 4096, trees: 420, treeNear: 115, treeFar: 850, cars: 46, people: 66, px: 1.75, workers: 3 },
 };
-const tier = [qs.get('q'), settings.q].find(k => TIERS[k]) || (touch ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid'), Q = { ...TIERS[tier] };
+if (touch) Object.assign(TIERS.mid, { radius: 3, near: .85, msaa: 2, aniso: 4, grass: 8, trees: 160, treeNear: 60, treeFar: 420, cars: 26, people: 32, px: 1.5, workers: 2 });
+// A phone that runs out of memory throws the page away without a word. The mark left here tells the next start to take the light graphics.
+const mark = { get: () => { try { return localStorage.getItem('ride.heavy'); } catch { return null; } }, set: v => { try { v ? localStorage.setItem('ride.heavy', v) : localStorage.removeItem('ride.heavy'); } catch {} } };
+if (touch && !settings.q && mark.get() === 'started') mark.set('failed');
+const tier = [qs.get('q'), settings.q].find(k => TIERS[k]) || (touch ? mark.get() === 'failed' ? 'low' : 'mid' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid'), Q = { ...TIERS[tier] };
+if (touch && !settings.q && tier === 'mid') { mark.set('started'); setTimeout(() => mark.set(''), 90000); addEventListener('pagehide', () => mark.get() === 'started' && mark.set('')); document.addEventListener('visibilitychange', () => mark.set(document.hidden ? '' : performance.now() < 90000 ? 'started' : '')); }
 const r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: qs.has('test') }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setClearColor(0, 1);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 2600), post = new Post(r, Q), sound = new Sound(); let scale = 1;
 const sky = makeSky(); scene.add(sky); const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q.shadow); sun.shadow.camera.near = 1; sun.shadow.camera.far = 700; sun.shadow.normalBias = .05; sun.shadow.bias = -.0004; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a66, .3); scene.add(hemi); const SR = Q.shadow > 3000 ? 120 : 80; Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR }); sun.shadow.camera.updateProjectionMatrix();
 const pm = new THREE.PMREMGenerator(r); let env = null, tod = 0;
 const floor = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2).translate(0, -4, 0), new THREE.MeshBasicMaterial({ color: 0x6b655a })); 
 
-const lamps = Array.from({ length: Q.tex > 256 ? 6 : 3 }, () => { const l = new THREE.PointLight(0xffb868, 0, 34, 1.6); l.visible = false; scene.add(l); return l; });
-let lampT = 0; function lampLight(P) {   // the street lamps nearest to the rider carry real light at night
-  if (TOD[tod].night < 1 || lampT-- > 0) return; lampT = 12; const near = [], fx = P.x + Math.cos(P.a) * 14, fz = P.z - Math.sin(P.a) * 14; for (const t of game.world.tiles.values()) for (const k in t.it || {}) if (k.startsWith('lamp')) for (const o of t.it[k]) { const d = Math.hypot(o[0] - fx, o[1] - fz); if (d < 80) near.push([d, o]); } near.sort((a, b) => a[0] - b[0]); lamps.forEach((l, i) => { const n = near[i]; l.intensity = n ? 95 : 0; if (n) l.position.set(n[1][0], 6.2, n[1][1]); });
-}
+const nightLight = new NightLight(scene, Q.tex > 256 && !touch);
 const TOD = [ // sky photo, its strength, colour strength and tint, sun elevation and azimuth, sun colour and power, sky light, exposure, haze, sun haze, haze density, night
-  { n: ['Day', 'பகல்', 'Tag'], sky: 'day', g: 1.05, sat: .85, tint: '#ffffff', el: 47, az: 128, c: '#ffeccf', p: 5.2, e: 1.2, ex: 1.42, fog: '#a9b6c2', sf: '#d8cdb8', d: .0008, night: 0 },
-  { n: ['Golden hour', 'மாலை', 'Abendsonne'], sky: 'evening', g: .9, sat: .9, tint: '#fff0e2', el: 14, az: 255, c: '#ffae62', p: 6, e: 1.3, ex: 1.75, fog: '#a8a098', sf: '#e0a868', d: .0012, night: .25 },
-  { n: ['Night', 'இரவு', 'Nacht'], sky: 'day', g: .035, sat: .7, tint: '#9db4e8', el: 28, az: 210, c: '#8fa8e0', p: 1.7, e: 1.6, ex: 1.75, fog: '#0f1626', sf: '#1b2338', d: .0016, night: 1 },
+  { n: ['Day', 'பகல்', 'Tag'], sky: 'day', g: 1.25, sat: .82, tint: '#ffffff', el: 47, az: 128, c: '#ffeed6', p: 6.4, e: 1.15, ex: 1.42, fog: '#b4c1cd', sf: '#e0d6c4', d: .0008, night: 0, rays: .12 },
+  { n: ['Golden hour', 'மாலை', 'Abendsonne'], sky: 'evening', g: 1.05, sat: .95, tint: '#fff0e2', el: 13, az: 255, c: '#ffa552', p: 8.2, e: 1.2, ex: 1.6, fog: '#b0a498', sf: '#f0b070', d: .0014, night: .3, rays: .55 },
+  { n: ['Night', 'இரவு', 'Nacht'], sky: 'dusk', g: .15, sat: .3, tint: '#93a6d8', el: 34, az: 210, c: '#8fa8e0', p: .42, e: 1.5, ex: 1.9, fog: '#141a2c', sf: '#2a2a3c', d: .0014, night: 1, rays: 0 },
+  { n: ['After rain', 'மழைக்குப் பின்', 'Nach dem Regen'], sky: 'overcast', g: 1.75, sat: .8, tint: '#eef3ff', el: 32, az: 150, c: '#ffe9cf', p: 2, e: 1.05, ex: 1.4, fog: '#8b96a2', sf: '#c4c2bd', d: .0018, night: .35, rays: 0, wet: 1 },
 ];
 function setTime(i) {
   tod = (i + TOD.length) % TOD.length; const t = TOD[tod], u = sky.material.uniforms, night = t.night === 1, v = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.el), THREE.MathUtils.degToRad(180 - t.az)), at = tod; u.sun.value.copy(v); u.gain.value = t.g; u.tint.value.set(t.tint);
-  U.sun.value.copy(v); U.night.value = t.night; sun.color.set(t.c); sun.intensity = t.p; sun.dir = v; hemi.intensity = night ? 1.15 : .22; hemi.color.set(night ? '#6b7fb8' : '#e8ecee'); hemi.groundColor.set(night ? '#6a5238' : '#b39c7c'); const F = post.fin.uniforms; F.ex.value = t.ex; F.fog.value.set(t.fog); F.sunc.value.set(t.sf); F.sun.value.copy(v); F.dens.value = t.d; F.night.value = t.night;
-  const light = () => { if (tod !== at) return; const s2 = new THREE.Scene(), old = env; s2.add(sky, floor); sky.position.set(0, 0, 0); sky.updateMatrixWorld(); u.disc.value = 0; u.sat.value = t.sat * .55; floor.material.color.set(night ? 0x05060a : 0x6f675b); env = pm.fromScene(s2, 0, 1, 5000); old?.dispose(); u.disc.value = night ? 0 : 1; u.sat.value = t.sat; scene.add(sky); scene.environment = env.texture; };
-  if (sky.use(t.sky, light)) light(); scene.environmentIntensity = t.e; if (game.mats) game.mats.sign.emissiveIntensity = t.night * .9; for (const l of lamps) l.visible = night;
+  U.sun.value.copy(v); U.night.value = t.night; U.wet.value = t.wet || 0; post.glow = t.rays; sun.color.set(t.c); sun.intensity = t.p; sun.dir = v; hemi.intensity = night ? .5 : .34; hemi.color.set(night ? '#6b7fb8' : '#e8ecee'); hemi.groundColor.set(night ? '#6a5238' : '#b39c7c'); const F = post.fin.uniforms; F.ex.value = t.ex; F.fog.value.set(t.fog); F.sunc.value.set(t.sf); F.sun.value.copy(v); F.dens.value = t.d; F.night.value = t.night; F.wet.value = t.wet || 0;
+  const light = () => { if (tod !== at) return; const s2 = new THREE.Scene(), old = env; s2.add(sky, floor); sky.position.set(0, 0, 0); sky.updateMatrixWorld(); u.disc.value = 0; u.sat.value = t.sat * .55; floor.material.color.set(night ? 0x0b0a0a : t.wet ? 0x3c3b3a : 0x6f675b); env = pm.fromScene(s2, 0, 1, 5000); old?.dispose(); u.disc.value = night ? 0 : 1; u.sat.value = t.sat; scene.add(sky); scene.environment = env.texture; };
+  if (sky.use(t.sky, light)) light(); scene.environmentIntensity = t.e; if (game.mats) game.mats.sign.emissiveIntensity = t.night * .9; nightLight.on(night);
 }
 function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, Q.px) * scale; r.setPixelRatio(p); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.max(2, w * p | 0), Math.max(2, h * p | 0)); }
 addEventListener('resize', size);
@@ -56,7 +60,7 @@ async function loadCity(city) {
   if (!game.mats) { await Promise.all([document.fonts.load("800 20px 'Anek Tamil'", 'அAß'), document.fonts.load("600 20px 'Anek Tamil'", 'அAß')]).catch(() => 0); game.mats = await makeMaterials({ ...Q, aniso: Math.min(Q.aniso, r.capabilities.getMaxAnisotropy()) }, f => bar(.03 + f * .37)); game.models = makeModels(); bar(.45); await new Promise(s => setTimeout(s)); }
   let ix; for (let a = 0; ; a++) try { const f = await fetch(`map/${city}.json`); if (!f.ok) throw 0; ix = await f.json(); break; } catch { if (a > 2) { ui.fail('The map did not load. Check your connection and reload the page.'); return; } await new Promise(s => setTimeout(s, 800)); }
   if (my !== loading) return; bar(.5); const M = game.models; M.cast ||= {}; M.fleet ||= {}; M.trees ||= {}; const [cast, fleet, trees] = await Promise.all([M.cast[city] || loadCast(city), M.fleet[city] || loadFleet(city), M.trees[city] || loadTrees(city)]).catch(() => []); if (cast) { M.cast[city] = cast; M.fleet[city] = fleet; M.trees[city] = trees; } if (!cast) { ui.fail('The people and vehicles did not load. Check your connection and reload the page.'); return; } if (my !== loading) return; bar(.55); await new Promise(s => setTimeout(s)); game.traffic = null; game.world?.dispose(); game.rider?.g.removeFromParent(); clearRoute(); game.city = city; game.trips = {};
-  const W = game.world = new World(city, ix, game.mats, game.models, Q, scene); game.map = new MiniMap(W); game.rider = new Rider(scene, W.pm, W.IN, cast.rider); game.rider.g.visible = false; game.traffic = new Traffic(W, game.models, Q); game.traffic.onhonk = (v, d) => sound.honk(v.k, d); setTime(tod); setView(vantage(ui.sel)); orbit = 0; W.update(view.x, view.z, true); bar(.65);
+  const W = game.world = new World(city, ix, game.mats, game.models, Q, scene); game.map = new MiniMap(W); game.rider = new Rider(scene, W.pm, W.IN, cast.rider); game.rider.g.visible = false; U.grime.value = W.IN ? 1 : .3; game.traffic = new Traffic(W, game.models, Q); game.traffic.onhonk = (v, d) => sound.honk(v.k, d); setTime(tod); setView(vantage(ui.sel)); orbit = 0; W.update(view.x, view.z, true); bar(.65);
   await until(view.x, view.z, .9, f => bar(.65 + f * .35)); if (my === loading) { ui.setReady(true); ui.loaded(); if (want !== ui.sel) look(ui.sel); }
 }
 async function until(x, z, r0, tick, stop) { const t0 = performance.now(); while (performance.now() - t0 < 45000 && !stop?.()) { game.world.update(x, z, false); const f = game.world.ready(x, z, r0); tick?.(f); if (f >= .99) return; await new Promise(s => setTimeout(s, 60)); } }
@@ -146,7 +150,8 @@ let hudT = 0, off = 0; function hud(now) {
   const seen = settings.seen[game.city] ||= {}, lm = W.ix.lm; for (const k in lm) if (!seen[k] && Math.hypot(lm[k].x - P.x, lm[k].z - P.z) < Math.max(32, (lm[k].w || 0) * .55 + 22)) { seen[k] = 1; save(); if (!J) { toast(`${lm[k].title}, place ${Object.keys(seen).length} of ${Object.keys(lm).length}`, 'pin', 3000); sound.pick(); } break; }
 }
 const pM = new THREE.Matrix4(), pQ = new THREE.Quaternion(), pY = new THREE.Vector3(0, 1, 0), pV = new THREE.Vector3(), pS = new THREE.Vector3(1, 1, 1);
-function tick(dt) {
+function tick(dt) { const go = frame(dt); if (go) { const W = game.world, P = game.rider, ride = game.state !== 'title' && game.state !== 'load', x = ride ? P.x : view.x, z = ride ? P.z : view.z; if (ride) W.greens.update(P.x + Math.cos(P.a) * Q.grass * .45, P.z - Math.sin(P.a) * Q.grass * .45); nightLight.update(W, game.traffic, x, z, P, ride); } return go; }
+function frame(dt) {
   const W = game.world, P = game.rider, T = game.traffic; U.time.value += dt; if (!W || !T) return false;
   if (game.state === 'title' || game.state === 'load') { orbit += dt * .035; const f = 1 - Math.exp(-dt * 2.6); for (const k in view) view[k] += (goal[k] - view[k]) * f; const s = [view.x, view.z, view.d, view.h], a = orbit + .9, ph = { x: s[0], z: s[1], y: 0, v: 0 }; if (game.state === 'title') { T.update(dt, ph); W.update(s[0], s[1]); cam.position.set(s[0] + Math.sin(a) * s[2], s[3], s[1] + Math.cos(a) * s[2]); cam.up.set(0, 1, 0); const wide = innerWidth > 700; cam.fov = wide ? 46 : 74; cam.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .17 : 0, wide ? innerHeight * .06 : innerHeight * .2, innerWidth, innerHeight); cam.lookAt(s[0], 9, s[1]); shadow(s[0], s[1]); } return true; }
   if (cam.view) cam.clearViewOffset();
@@ -162,12 +167,18 @@ function tick(dt) {
     for (let i = 0; i < picks.length; i++) { const p = picks[i]; if (Math.hypot(p[0] - P.x, p[1] - P.z) < 1.4 && P.y < 1.5) { picks.splice(i--, 1); drawPicks(); P.boost = 4; if (J) { J.t += 3; ui.gain('+3 s'); } sound.pick(); buzz(15); toast(W.IN ? 'இளநீர்! Tender coconut, speed up' : 'Brezel! Speed up', 'bolt', 1200); } }
     if (pmesh) { let n = 0; for (const p of picks) { const d = Math.hypot(p[0] - P.x, p[1] - P.z); if (d > 170) continue; pQ.setFromAxisAngle(pY, U.time.value * 1.6); pM.compose(pV.set(p[0], .95 + Math.sin(U.time.value * 2.4 + p[0]) * .12, p[1]), pQ, pS); pmesh.setMatrixAt(n++, pM); } pmesh.count = n; pmesh.instanceMatrix.needsUpdate = true; }
     if (J && route) { J.t -= dt; J.t0 += dt; trackRoute(); if (route.off > 38) { off += dt; if (off > 1.5) { off = 0; setRoute(J.j[6][J.stop]); } } else off = 0; if (beam) beam.material.opacity = 1; const e = route?.at(-1); if (e && Math.hypot(e[0] - P.x, e[1] - P.z) < 7) { J.stop++; if (J.stop >= J.j[6].length) return finish(true), true; sound.good(); toast(`${W.IN ? 'நன்றி!' : 'Danke!'} Next stop: ${W.ix.lm[J.j[6][J.stop]].title}`, 'check'); buzz([20, 40, 20]); setRoute(J.j[6][J.stop]); J.leg = route?.L || 1; } else if (J.t <= 0) return finish(false, 'Out of time', `Sprint on the long stretches, and pick up the ${W.IN ? 'coconuts' : 'pretzels'} for 3 extra seconds each.`), true; }
-    sound.ride(Math.abs(P.v), I.go, dt); hud(); lampLight(P);
+    sound.ride(Math.abs(P.v), I.go, dt); hud();
   } else { T.update(dt * .4, P); }
   P.camera(cam, dt, W); shadow(P.x + Math.cos(P.a) * SR * .45, P.z - Math.sin(P.a) * SR * .45); return true;
 }
 function shadow(x, z) { const s = SR * 2 / Q.shadow * 8; x = Math.round(x / s) * s; z = Math.round(z / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x, 0, z).addScaledVector(sun.dir, 330); sky.position.copy(cam.position); sky.updateMatrixWorld(); }
-let last = 0, slow = 0, cnt = 0; function loop(t) { requestAnimationFrame(loop); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, raw); if (B.classList.contains('loading') && game.state !== 'title') return; if (tick(dt)) post.render(scene, cam); if (game.state === 'ride' && raw < .5) { slow += raw; if (++cnt === 90) { const a = slow / 90; if (a > .029 && scale > .55) { scale = Math.max(.55, scale * .85); size(); } else if (a < .0135 && scale < 1) { scale = Math.min(1, scale * 1.1); size(); } slow = cnt = 0; } } }
+// Keeps the ride smooth: first draws fewer pixels, then leaves out effects. Screens that are held at 30 pictures a second stay as they are, because less work changes nothing there.
+let last = 0, slow = 0, cnt = 0, before = 0, held30 = 0, shed = 0; const SHED = [() => { post.lite = 1; }, () => { U.relief.value = 0; }, () => { Q.grass = 0; const g = game.world.greens; g.R = 0; for (const o of [g.grass, g.leaf, g.peb]) if (o) o.visible = false; }];
+function pace(a) {
+  if (before && a > before * .94 && a > .031 && a < .035) { held30 = 1; scale = 1; size(); before = 0; return; } before = 0; if (held30 && a < .036) return;
+  if (a > .029) { before = a; if (scale > .72) { scale = Math.max(.72, scale * .87); size(); } else if (shed < SHED.length) SHED[shed++](); else if (scale > .5) { scale = Math.max(.5, scale * .87); size(); } else before = 0; } else if (a < .0135 && scale < 1) { scale = Math.min(1, scale * 1.08); size(); }
+}
+function loop(t) { requestAnimationFrame(loop); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, raw); if (B.classList.contains('loading') && game.state !== 'title') return; if (tick(dt)) post.render(scene, cam); if (game.state === 'ride' && raw < .5) { slow += raw; if (++cnt === 75) { pace(slow / 75); slow = cnt = 0; } } }
 // used by the test script: advance without the clock, then draw one frame
-game.sim = (n, dt = 1 / 30, input) => { if (input) Object.assign(I, input); for (let i = 0; i < n; i++) tick(dt); }; game.draw = () => { post.render(scene, cam); }; Object.assign(game, { I, ui, jump, startJob, loadCity, act, tick, shadow, JOBS, toMenu, until }); Object.defineProperty(game, 'route', { get: () => route });
+game.sim = (n, dt = 1 / 30, input) => { if (input) Object.assign(I, input); for (let i = 0; i < n; i++) tick(dt); }; game.draw = () => { post.render(scene, cam); }; Object.assign(game, { pace, nightLight, Q, I, ui, jump, startJob, loadCity, act, tick, shadow, JOBS, toMenu, until }); Object.defineProperty(game, 'route', { get: () => route });
 size(); const city = location.hash === '#berlin' ? 'berlin' : 'chennai'; ui.iris.draw(0); ui.menu(city, true); setTime(0); loadCity(city); if (!qs.has('test')) requestAnimationFrame(loop);

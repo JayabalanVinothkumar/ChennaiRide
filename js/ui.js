@@ -112,7 +112,7 @@ export function makeUI(on) {
     const d = $('#panel'), s = on.state(), riding = !B.classList.contains('title'), touch = B.classList.contains('touch'); if (d.open) return; if (riding) on.pause();
     sheet(d, `${head('panel-h', riding ? 'Paused' : 'Settings', riding && s.job ? `${s.job[2]}, ${clock(s.left)} left` : '')}
       ${riding ? `<div class="acts"><button class="cta" data-close>${icon('play')}Keep riding</button>${s.job ? `<button class="quiet" id="p-again">${icon('redo')}Start over</button>` : ''}<button class="quiet" id="p-home">${icon('home')}End ride</button></div>` : ''}
-      <h3>Time of day</h3>${segHTML('p-time', 'Time of day', [['0', 'Day'], ['1', 'Golden hour'], ['2', 'Night']])}
+      <h3>Light and weather</h3>${segHTML('p-time', 'Light and weather', [['0', 'Day'], ['1', 'Sunset'], ['3', 'After rain'], ['2', 'Night']])}
       ${riding ? `<h3>Camera</h3>${segHTML('p-view', 'Camera', [['0', 'Behind'], ['1', 'Rider’s eyes'], ['2', 'From above']])}` : ''}
       ${switchHTML('p-sound', 'Sound', settings.sound)}${touch && navigator.vibrate ? switchHTML('p-buzz', 'Vibration', settings.buzz) : ''}
       <h3>Graphics</h3>${segHTML('p-q', 'Graphics', [['low', 'Light'], ['mid', 'Balanced'], ['high', 'Detailed']])}<button class="quiet wide" id="p-load" hidden>${icon('redo')}Reload to apply${riding ? ', this ends the ride' : ''}</button>

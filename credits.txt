@@ -35,10 +35,11 @@ Simplified, some clothes recoloured, new riding poses added (files in assets/peo
 
 TREES
 Grown with ez-tree (github.com/dgreenheck/ez-tree), MIT licence, Copyright (c) 2024 Daniel Greenheck, including its bark,
-leaf and grass pictures, recoloured. Palms are drawn by the code in /js.
+leaf and grass pictures, recoloured and combined into fuller branches. Palms are drawn by the code in /js.
 
 SKIES AND SURFACES
-Poly Haven (polyhaven.com), CC0. Skies: Kloofendal 48d Partly Cloudy (Pure Sky), Evening Road 01 (Pure Sky).
+Poly Haven (polyhaven.com), CC0. Skies: Kloofendal 48d Partly Cloudy (Pure Sky), Evening Road 01 (Pure Sky),
+Kloofendal Overcast (Pure Sky), Qwantani Dusk 2 (Pure Sky).
 Surfaces: asphalt, paving, plaster, brick, roof tiles, sand, earth, cobbles, gravel, wood, corrugated iron and concrete, colour adjusted.
 
 SOFTWARE
