@@ -187,9 +187,9 @@ function arrayMaterial(tex, ground, relief) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 1 }), deep = !ground && relief;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tA: { value: tex[0] }, tN: { value: tex[1] }, tH: { value: tex[2] }, uNight: U.night, uTime: U.time, uWet: U.wet, uGrime: U.grime, uRelief: U.relief, uSun: U.sun });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay; varying float vLay; varying vec2 vST; varying vec3 vWP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLay = lay; vST = uv; vWP = (modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ARR + (ground ? WET : 'uniform float uGrime;' + (deep ? RELIEF : '')))
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay; varying float vLay; varying vec2 vST; varying vec3 vWP, vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = mat3(modelMatrix)*normal; vLay = lay; vST = uv; vWP = (modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ARR + (ground ? WET : 'varying vec3 vWN; uniform float uGrime;' + (deep ? RELIEF : '')))
       .replace('#include <color_fragment>', `
         float ly = floor(vLay+.5), camD = length(vViewPosition), sunIn = 1.; vec2 st = vST;
         ${ground ? 'vec4 tx = texture(tA, vec3(st, ly)); nrm = texture(tN, vec3(st, ly));' : `
@@ -223,7 +223,7 @@ function arrayMaterial(tex, ground, relief) {
           base *= mix(1., .4, rain.x)*mix(1., .5, rain.y);
           dimAO = nrm.a;` : `
           if (upright) {   // dirt where a wall gets it: splashes at the foot, runs below ledges, slow stains in between
-            float al = vWP.x*Nf.z - vWP.z*Nf.x, run = vno(vec2(al*2.6, vWP.y*.16))*.6 + vno(vec2(al*7.3, vWP.y*.4 + 9.))*.4, foot = 1. - smoothstep(.1, 1.1, vWP.y + (vno(vec2(al*1.7, 3.)) - .5)*.9), slow = vno(vec2(al, vWP.y)*.23 + 5.);
+            vec3 Nv = normalize(vWN); float al = vWP.x*Nv.z - vWP.z*Nv.x, run = vno(vec2(al*2.6, vWP.y*.16))*.6 + vno(vec2(al*7.3, vWP.y*.4 + 9.))*.4, foot = 1. - smoothstep(.1, 1.1, vWP.y + (vno(vec2(al*1.7, 3.)) - .5)*.9), slow = vno(vec2(al, vWP.y)*.23 + 5.);
             float g = uGrime*tx.a*(ly < .5 ? .4 : 1.); base *= 1. - g*(.42*smoothstep(.52, .84, run) + .16*slow); base = mix(base, base*vec3(.58,.51,.43), foot*.62*min(1., uGrime + .25));
           }
           if (camD < 16. && tx.a > .5 && nrm.b > .55) { float k = (1. - smoothstep(5., 16., camD)), f = 0.; vec2 q = vST*6.3 + .21; base *= mix(vec3(1.), texture(tA, vec3(q, f)).rgb/max(vec3(.02), textureLod(tA, vec3(q, f), 12.).rgb), .4*k); nrm.rg += (texture(tN, vec3(q, f)).rg - .5)*.6*k; }
