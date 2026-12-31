@@ -90,13 +90,13 @@ function tree(kind, lod) {                                       // unit height,
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); return [t.done(), g];
 }
 export function leafMaterial(tex) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .42, side: THREE.DoubleSide, roughness: .75, envMapIntensity: .7 });
+  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .42, side: THREE.DoubleSide, roughness: .92, envMapIntensity: .62 });
   const wind = s => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
     { vec3 w = instanceMatrix[3].xyz; float a = uTime*1.3 + w.x*.13 + w.z*.17; transformed.x += sin(a + position.y*5.)*.011*position.y; transformed.z += cos(a*.8 + position.x*9.)*.009*position.y; transformed.y += sin(a*2.7 + position.x*23.+position.z*19.)*.0035; }
     #endif`); };
-  m.onBeforeCompile = s => { wind(s); s.uniforms.uSun = U.sun; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;')
-    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '{ float bk = pow(max(0., dot(normalize(vViewPosition), -normalize((viewMatrix*vec4(uSun,0.)).xyz))), 3.); totalEmissiveRadiance += diffuseColor.rgb*vec3(1.1,1.2,.4)*bk*.55*max(0.,uSun.y+.1); }'); };
+  m.onBeforeCompile = s => { wind(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vIn;').replace('#include <project_vertex>', 'vIn = smoothstep(.05, .4, length((position - vec3(0., .6, 0.))*vec3(1., 1.15, 1.)))*mix(.72, 1.08, smoothstep(.3, .95, position.y))*(.86 + .28*fract(sin(floor(float(gl_VertexID)/4.)*12.9898)*4375.85));\n#include <project_vertex>'); s.uniforms.uSun = U.sun; s.uniforms.uNight = U.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun; uniform float uNight; varying float vIn;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(.6, 1.15, vIn);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '{ float bk = pow(max(0., dot(normalize(vViewPosition), -normalize((viewMatrix*vec4(uSun,0.)).xyz))), 3.); float thr = clamp(-dot(normal, normalize((viewMatrix*vec4(uSun,0.)).xyz))*.5 + .45, 0., 1.); totalEmissiveRadiance += diffuseColor.rgb*vec3(1.15,1.25,.35)*(bk*.6 + thr*.6)*(1. - uNight*.97)*max(0.,uSun.y+.12); }'); };
   m.customProgramCacheKey = () => 'leaf'; const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .42 }); d.onBeforeCompile = wind; return [m, d];
 }
 

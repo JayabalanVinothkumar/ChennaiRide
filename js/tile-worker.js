@@ -53,7 +53,7 @@ function wbox(B, ox, oz, r, n, x0, x1, y0, y1, d0, d1, col, l, faces = 31, us = 
 }
 
 function build({ city, i, j, data: t, lod }) {
-  const IN = city === 'chennai', ox = i * T, oz = j * T, W = new Buf(), S = new Buf(), Gd = new Buf(), M = new Buf(), Wa = new Buf();
+  const IN = city === 'chennai', ox = i * T, oz = j * T, W = new Buf(), S = new Buf(), Gd = new Buf(), M = new Buf(), Wa = new Buf(), Ve = new Buf();
   const edges = [], KW = IN ? .22 : .32, FLIP = false;
   const dec = a => a.map(r => ring(r, 2));
 
@@ -89,6 +89,15 @@ function build({ city, i, j, data: t, lod }) {
       Gd.quad([A[0] + nx * f, -2.2, A[1] + nz * f], [Bq[0] + nx * f, -2.2, Bq[1] + nz * f], [Bq[0], .02, Bq[1]], [A[0], .02, A[1]], [nx * .8, .6, nz * .8], 0, 0, q * .3, .8, IN ? [190, 178, 158] : [170, 165, 150], IN ? G.dirt : G.cobble);
     }
   }
+  // ---- loose dirt along the edges of the streets: u = strength, v = 0 at the edge, 1 on the inner side
+  if (lod > 0) for (const p of t.r || []) dec(p).forEach((r, ri) => {
+    const n = r.length; let sa = 0; for (let a = 0; a < n; a++) { const q = r[(a + 1) % n]; sa += r[a][0] * q[1] - q[0] * r[a][1]; } const g = sa > 0 === !ri ? 1 : -1, w = IN ? 2.2 : .8, col = IN ? [226, 217, 202] : [150, 140, 124], ly = G.dirt, st = IN ? 255 : 170;
+    const N = r.map((A, a) => { const q = r[(a + 1) % n], d = Math.hypot(q[0] - A[0], q[1] - A[1]) || 1; return [-(q[1] - A[1]) / d * g, (q[0] - A[0]) / d * g]; });
+    for (let a = 0; a < n; a++) { const A = r[a], C = r[(a + 1) % n], q = Math.hypot(C[0] - A[0], C[1] - A[1]); if (onEdge(A, C) || q < .05) continue;
+      const mit = (u, v) => { let x = u[0] + v[0], z = u[1] + v[1], l = Math.hypot(x, z); if (l < .3) return v; x /= l; z /= l; const k = Math.min(1.6, 1 / Math.max(.3, x * v[0] + z * v[1])); return [x * k, z * k]; }, m0 = mit(N[(a + n - 1) % n], N[a]), m1 = mit(N[a], N[(a + 1) % n]), k = Ve.k, s = st / 255;
+      Ve.v(A[0], .006, A[1], 0, 1, 0, s, 0, col, ly); Ve.v(C[0], .006, C[1], 0, 1, 0, s, 0, col, ly); Ve.v(C[0] + m1[0] * w, .006, C[1] + m1[1] * w, 0, 1, 0, s, 1, col, ly); Ve.v(A[0] + m0[0] * w, .006, A[1] + m0[1] * w, 0, 1, 0, s, 1, col, ly);
+      g > 0 ? Ve.i.push(k, k + 2, k + 1, k, k + 3, k + 2) : Ve.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  });
   // ---- lane markings
   if (lod > 0) for (const d of t.d || []) {
     const solid = 0, pts = []; for (let k = 1; k < d.length; k += 2) pts.push([d[k] / 10, d[k + 1] / 10]);
@@ -309,7 +318,7 @@ function build({ city, i, j, data: t, lod }) {
       W.quad([x + cb * r, y, z + sb * r], [x + ca * r, y, z + sa * r], [x + ca * r, y + H, z + sa * r], [x + cb * r, y + H, z + sb * r], [(ca + cb) / 2, 0, (sa + sb) / 2], 0, 0, .3, .5, c, L.slats);
       W.quad([x + cb * r, y + H, z + sb * r], [x + ca * r, y + H, z + sa * r], [x + ca * .2, y + H + .3, z + sa * .2], [x + cb * .2, y + H + .3, z + sb * .2], [ca * .4, .9, sa * .4], 0, 0, .3, .2, c, L.stucco); }
   }
-  const o = { wall: W.out(), sign: S.out(), ground: Gd.out(), mark: M.out(), water: Wa.out(), edges: new Float32Array(edges) };
+  const o = { wall: W.out(), sign: S.out(), ground: Gd.out(), mark: M.out(), verge: Ve.out(), water: Wa.out(), edges: new Float32Array(edges) };
   return o;
 }
 function onEdge(a, b) { const e = .12; return (a[0] < e && b[0] < e) || (a[0] > T - e && b[0] > T - e) || (a[1] < e && b[1] < e) || (a[1] > T - e && b[1] > T - e); }
