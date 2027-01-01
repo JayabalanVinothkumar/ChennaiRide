@@ -9,16 +9,16 @@ export const JOBS = {
     ['parcel', 'பாலம் தாண்டி', 'Across the Adyar', 'A parcel from Panagal Maaligai over Maraimalai Adigal Bridge to Little Mount.', 'Parcel', 'panagal', ['marmalong', 'littlemount']],
   ],
   berlin: [
-    ['brot', 'Frische Schrippen', 'Rolls for Lepsiusstraße', 'Warm rolls from the town hall bakery to a third-floor breakfast.', 'Schrippen', 'rathaus', ['lep']],
+    ['brot', 'Frische Schrippen', 'Rolls for the Forum', 'Warm rolls from the town hall bakery to the Forum.', 'Schrippen', 'rathaus', ['forum']],
     ['kino', 'Popcorn-Notfall', 'Popcorn emergency', 'The Titania-Palast has run out. The film starts any minute.', 'Popcorn', 'schloss', ['bierpinsel', 'titania']],
-    ['orchidee', 'Eine Orchidee', 'An orchid from the glasshouse', 'From the Botanischer Garten to the villa and on to Lepsiusstraße. No sudden braking.', 'Orchidee', 'tropen', ['villa', 'lep']],
-    ['noten', 'Noten für die Orgel', 'Music for two organs', 'The organist forgot the score, twice.', 'Noten', 'lep', ['matth', 'rosen']],
+    ['orchidee', 'Eine Orchidee', 'An orchid from the glasshouse', 'From the Botanischer Garten to the villa and on to the Forum. No sudden braking.', 'Orchidee', 'tropen', ['villa', 'forum']],
+    ['noten', 'Noten für die Orgel', 'Music for two organs', 'The organist forgot the score, twice.', 'Noten', 'forum', ['matth', 'rosen']],
   ],
 };
 // The last card on the home screen: no parcel, no clock
 export const FREE = {
   chennai: ['free', 'சும்மா ஒரு சுற்று', 'Just ride', 'No parcel and no clock. Look around, and collect the places you pass.', '', 'kapali', []],
-  berlin: ['free', 'Einfach losfahren', 'Just ride', 'No parcel and no clock. Look around, and collect the places you pass.', '', 'lep', []],
+  berlin: ['free', 'Einfach losfahren', 'Just ride', 'No parcel and no clock. Look around, and collect the places you pass.', '', 'rathaus', []],
 };
 export const LEVEL = { easy: { hearts: 5, time: 1.75, name: ['எளிது', 'Leicht', 'Easy'] }, medium: { hearts: 3, time: 1.3, name: ['நடுத்தரம்', 'Mittel', 'Medium'] }, hard: { hearts: 2, time: 1.03, name: ['கடினம்', 'Schwer', 'Hard'] } };
 const K = 'cityride.stars';

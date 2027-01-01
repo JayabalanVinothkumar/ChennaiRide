@@ -90,8 +90,8 @@ function toMenu() { sound.c?.resume(); sound.quiet(); game.state = 'title'; endJ
 
 async function jump(k, id) {
   flight++; await ui.close();
-  const W = game.world, l = W.ix.lm[k], P = game.rider, n = W.nearest(l.x, l.z + (k === 'lep' ? 0 : 0), 260, e => e.c > 1 && e.c < 9 && e.len > 12); game.state = 'load'; B.classList.remove('title'); await ui.loading(l.title, id); ui.bar(.2); let { x, z, dx, dz } = n; const s = W.IN ? 1 : -1;
-  if (k !== 'lep') { const bk = Math.max(26, Math.max(l.w || 0, 20) * .75), t = {}; const q = W.sample(n.e, Math.max(1, n.s - bk), t); if (n.s > bk || !n.e.ow) { x = q.x; z = q.z; dx = q.dx; dz = q.dz; } } const off = Math.min(n.e.w / 2 - 1.2, n.e.w * .19); P.x = x + dz * off * s; P.z = z - dx * off * s; P.a = Math.atan2(-dz, dx); if (l.go) [P.x, P.z, P.a] = l.go; P.y = W.deckAt(P.x, P.z, 0, 1)?.y || 0; P.v = 0; P.st = 0; P.snap = 1; game.traffic.v = []; game.traffic.p = []; game.traffic.warm = 0;
+  const W = game.world, l = W.ix.lm[k], P = game.rider, n = W.nearest(l.x, l.z, 260, e => e.c > 1 && e.c < 9 && e.len > 12); game.state = 'load'; B.classList.remove('title'); await ui.loading(l.title, id); ui.bar(.2); let { x, z, dx, dz } = n; const s = W.IN ? 1 : -1;
+  { const bk = Math.max(26, Math.max(l.w || 0, 20) * .75), t = {}; const q = W.sample(n.e, Math.max(1, n.s - bk), t); if (n.s > bk || !n.e.ow) { x = q.x; z = q.z; dx = q.dx; dz = q.dz; } } const off = Math.min(n.e.w / 2 - 1.2, n.e.w * .19); P.x = x + dz * off * s; P.z = z - dx * off * s; P.a = Math.atan2(-dz, dx); if (l.go) [P.x, P.z, P.a] = l.go; P.y = W.deckAt(P.x, P.z, 0, 1)?.y || 0; P.v = 0; P.st = 0; P.snap = 1; game.traffic.v = []; game.traffic.p = []; game.traffic.warm = 0;
   await until(P.x, P.z, 1, f => ui.bar(.2 + f * .8)); B.classList.add('ride'); P.g.visible = true; game.state = 'ride'; setPick(); hud(true); ui.loaded(); document.activeElement?.blur?.();
 }
 

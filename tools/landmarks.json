@@ -368,15 +368,6 @@
   }
  },
  "berlin": {
-  "lep": {
-   "at": [
-    13.3183,
-    52.4617
-   ],
-   "fit": 0,
-   "title": "Lepsiusstraße",
-   "sub": "Altbauten & Linden"
-  },
   "rathaus": {
    "at": [
     13.32064,

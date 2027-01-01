@@ -285,8 +285,6 @@ parts = collections.defaultdict(list)
 for q in load('building_part'):
     if q.get('building_id') and q['g'].geom_type == 'Polygon': parts[q['building_id']].append(q)
 
-# facades seen on openly licensed photos of Lepsiusstraße: f plaster colour, o post-war or modern front, q balcony colour
-LEPSIUS = {'46': dict(f='#dfe5ec', o=1, q='#3f6fb0'), '92': dict(f='#f4f2ea'), '94': dict(f='#f0e2b4'), '100': dict(f='#e4e2d6', o=1)}
 LM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'landmarks.json')))[CITY]
 lm_out = {}; removed = set()
 bt = STRtree([q['g'] for q in B])
@@ -370,12 +368,7 @@ blds = [b for b in blds if b['g'].geom_type == 'Polygon' and b['g'].area > 6 and
 BG = np.array([b['g'] for b in blds], object); BT = STRtree(BG)
 print(CITY, 'edges', len(E), 'decks', len(decks), 'buildings', len(blds), 'tiles', (I1 - I0 + 1) * (J1 - J0 + 1), flush=True)
 
-# doors, addresses and shops
-adr = collections.defaultdict(list)
-if not IN:
-    A = load('address'); at = BT.query_nearest(np.array([q['g'] for q in A], object), max_distance=6)
-    for i, k in at.T:
-        if A[i]['street'] == 'Lepsiusstraße': adr[k].append(A[i]['number'])
+# doors and shops
 main = [e['g'] for e in ground if e['c'] in ('primary', 'secondary', 'tertiary', 'trunk', 'pedestrian')]; MT = STRtree(main)
 allr = [e['g'] for e in ground if e['c'] not in ('service', 'track', 'unknown') or IN]; AT = STRtree(allr)
 SHOP = [q for q in load('place')]
@@ -454,12 +447,11 @@ for e in ground:
                     if free(X, Z, .9, False): put('k', X, Z, 'bsac'.index(k), round(math.atan2(dx, dz) * 100 + (0 if k in 'ac' else s * 110 + rnd.uniform(-15, 15))), rnd.randrange(16))
     else:
         if c in ('residential', 'tertiary', 'living_street', 'unclassified', 'secondary'):
-            named = 'Lepsius' in e['n']
             if c != 'secondary':
                 for x, z, dx, dz, d in along(g, 5.9, 11):
                     if L - d < 10: continue
                     for s in (-1, 1):
-                        if rnd.random() < (.86 if named else .74):
+                        if rnd.random() < (.74):
                             o = w / 2 - 1.05; X, Z = x - dz * o * s, z + dx * o * s
                             if free(X, Z, 1, False): put('k', X, Z, 4 if rnd.random() < .93 else 5, round(math.atan2(dx, dz) * 100) + (0 if (s < 0) == (not e['ow']) else 0), rnd.randrange(16))
             for x, z, dx, dz, d in along(g, 34, 16):
@@ -543,8 +535,7 @@ def building(i, ox, oz):
             if pp:
                 ip = max(pp, key=lambda p: p.area); rh = of * (1.0 if b['h'] > 11 else .8 if not IN else .5)
                 if ip.area < g.area * .97: rf = [round(rh * 10), *enc(ip, ox, oz)]
-    n = adr.get(i); m = {}
-    if n: m['n'] = n[0]; m.update(LEPSIUS.get(n[0], {}))
+    m = {}
     if b['mh']: m['m'] = round(b['mh'] * 10)
     if b['fc']: m['f'] = b['fc']
     if rf: m['r'] = rf

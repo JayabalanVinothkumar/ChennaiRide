@@ -189,7 +189,7 @@ function build({ city, i, j, data: t, lod }) {
             wall(P(x0, d), P(x1, d), B0, h - .2, n, Math.max(1, Math.round((x1 - x0) / w)), 0, nf, tint, upper);
             wall(P(x0, 0), P(x0, d), B0, h - .2, [-r[0], -r[1]], .4, 0, nf, tint, L.stucco); wall(P(x1, d), P(x1, 0), B0, h - .2, r, .4, 0, nf, tint, L.stucco);
             wbox(W, C[0], C[1], r, n, x0 - .06, x1 + .06, B0 - .3, B0, 0, d + .08, trim, L.stucco, 31, .3); wbox(W, C[0], C[1], r, n, x0 - .1, x1 + .1, h - .25, h + .02, 0, d + .2, trim, L.stucco, 31, .3);
-            if (top > h) { // curved gable as on the corner houses of Lepsiusstraße
+            if (top > h) { // curved gable as on Berlin corner houses
               const mid = (x0 + x1) / 2, hw = (x1 - x0) / 2, seg = 8; let k = W.k; W.v(...at(P(mid, d - .15), h), n[0], 0, n[1], 0, 0, trim, L.stucco);
               for (let e = 0; e <= seg; e++) { const an = Math.PI * e / seg; W.v(...at(P(mid + Math.cos(an) * hw, d - .15), h + Math.sin(an) * hw * .95), n[0], 0, n[1], Math.cos(an), Math.sin(an), trim, L.stucco); }
               for (let e = 0; e < seg; e++) W.i.push(k, k + 1 + e, k + 2 + e);

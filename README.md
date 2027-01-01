@@ -1,6 +1,6 @@
 # Chennai Berlin Ride
 
-A 3D bicycle delivery game on real streets: Chennai (Ripon Building, Central, Marina, Mylapore, Saidapet) and Berlin Steglitz (Lepsiusstraße, Schloßstraße, Botanischer Garten).
+A 3D bicycle delivery game on real streets: Chennai (Ripon Building, Central, Marina, Mylapore, Saidapet) and Berlin Steglitz (Schloßstraße, Rathaus, Botanischer Garten).
 
 It is a static site. There is no build step.
 
